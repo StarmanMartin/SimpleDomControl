@@ -53,7 +53,9 @@ An exploratory coding-agent benchmark tested six tasks with Claude Code, with th
 
 The author designed and implemented the core of SimpleDomControl before using AI tools. During later development, the author used Claude Code (Anthropic, Opus 5.5 and Sonnet 5.5) to write tests, identify and fix bugs in the author's code, and help develop the embedded AI assistant. Claude Code implemented most of the Model Context Protocol (MCP) feature under the author's supervision. The author reviewed the MCP code and ran the tests. Claude Code also served as the coding agent evaluated in the benchmark.
 
-The author used Codex (OpenAI) to adapt the manuscript for JOSS, package the benchmark materials, and check that the archived analysis reproduced the reported tables and figure. The author read the JOSS draft and independently compared the reported benchmark results with the run records. With assistance from Codex in locating the relevant passages and records, the author checked all nine references and confirmed that each supports the claim for which it is cited.
+The author used Codex (OpenAI, GPT-6.2 Sol and GPT-6.2 Astra) to adapt the manuscript for JOSS, package the benchmark materials, and check that the archived analysis reproduced the reported tables and figure. The author read the JOSS draft and independently compared the reported benchmark results with the run records. With assistance from Codex in locating the relevant passages and records, the author checked all nine references and confirmed that each supports the claim for which it is cited.
+
+The author personally reviewed, edited where needed, and validated all AI-assisted work included in the submission.
 
 # Acknowledgements
 
