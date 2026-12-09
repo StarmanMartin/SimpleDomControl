@@ -145,6 +145,10 @@ def cmd_run(args):
                 agent = run_claude(project, task.full_prompt, args.model, args.budget, timeout_s=args.timeout,
                                    permissions=args.permissions, transcript=args.transcripts,
                                    mcp_config=mcp_config, mcp_server=MCP_SERVER)
+                status = (agent.get('mcp_servers') or {}).get(MCP_SERVER)
+                if mcp_config and status not in (None, 'connected'):
+                    # Without the server the run would silently measure the baseline condition
+                    agent['error'] = f'MCP server {MCP_SERVER} not connected ({status})'
                 check = run_check(task, project, args.condition)
                 files = changed_files(project)
             finally:
