@@ -5,6 +5,17 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
+## Unreleased
+
+### Changed
+- Agent benchmark (`scripts/agent_bench`, development only): `run --condition kit,mcp` runs several conditions
+  alternately (per run and task, in alternating order) and defaults to 5 runs per task. Every result line records
+  the Claude Code version and the models used. With `--transcripts` it records the time of every tool call and
+  `metrics`: model calls, start context, `ToolSearch` calls, MCP tool calls, `manage.py` commands in the shell,
+  failed tool calls and the seconds spent in MCP tools. `summarize` reports these metrics per condition (computed
+  from the transcripts for older results) and the differences to `--reference` with a bootstrap 95 % interval;
+  `analyze` groups by task and condition.
+
 ## 0.171.2
 
 ### Added
