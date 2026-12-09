@@ -5,6 +5,13 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
+## 0.171.2
+
+### Added
+- Agent benchmark (`scripts/agent_bench`, development only): `bench.py run --condition mcp` runs the agent on the
+  project without the agent kit, with the SimpleDomControlMCP server connected over stdio (`--mcp-checkout`,
+  `--mcp-timeout`); result lines record `mcp_version`.
+
 ## 0.171.1
 
 ### Fixed
