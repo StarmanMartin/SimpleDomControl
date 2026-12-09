@@ -169,6 +169,31 @@ def test_new_model(project):
     assert f'==> {APP}/forms.py:' in generated
 
 
+def test_new_model_with_fields_and_access(project):
+    result = _manage(project, 'sdc_agent', 'new-model', APP, 'Rack', '--field', 'label:char:40',
+                     '--field', 'slots:int:1..12', '--field', 'note:text?', '--field', 'shelf:fk:Shelf',
+                     '--access', 'authenticated')
+    assert result.returncode == 0, result.stderr
+    assert 'the fields are generated' in result.stdout
+    models = open(os.path.join(project, APP, 'models.py')).read()
+    rack = models.split('class Rack(', 1)[1].split('class SearchForm', 1)[0]
+    assert 'label = models.CharField(max_length=40)' in rack
+    assert 'slots = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(12)])' in rack
+    assert 'note = models.TextField(blank=True)' in rack
+    assert 'shelf = models.ForeignKey("Shelf", on_delete=models.CASCADE)' in rack
+    assert 'from django.core.validators import MaxValueValidator, MinValueValidator' in models
+    assert 'return user.is_authenticated' in models.split('class Rack(', 1)[1]
+    check = _manage(project, 'check')
+    assert check.returncode == 0, check.stderr
+
+
+def test_new_model_rejects_a_bad_field(project):
+    result = _manage(project, 'sdc_agent', 'new-model', APP, 'Crate', '--field', 'size:huge')
+    assert result.returncode != 0
+    assert 'name:type[?][:argument]' in result.stderr
+    assert 'class Crate(' not in open(os.path.join(project, APP, 'models.py')).read()
+
+
 def test_where_show(project):
     # Several names in one call; --show adds the project code (WP6.1: fewer model calls)
     result = _manage(project, 'sdc_agent', 'where', 'shelf-view', 'Shelf', '--show')

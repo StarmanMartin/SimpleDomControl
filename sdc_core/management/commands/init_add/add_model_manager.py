@@ -4,12 +4,15 @@ import re
 from sdc_core.management.commands.init_add.utils import copy
 
 from sdc_core.management.commands.init_add import options
+from sdc_core.management.commands.init_add.model_fields import ACCESS, VALIDATOR_IMPORT
 
 
 class AddModelManager():
-    def __init__(self, app_name: str, model_name: str):
+    def __init__(self, app_name: str, model_name: str, fields=(), access: str = 'none'):
         self.app_name = app_name
         self.model_name = model_name
+        self.fields = list(fields)
+        self.access = access
 
         self.reps = {**options.REPLACEMENTS, **{'§model_name§': self.model_name,
                                                 '§APPNAME§': self.app_name
@@ -47,12 +50,17 @@ class AddModelManager():
             f.close()
 
         self._check_if_sdcmodel_imported(model_path)
+        if any(field.needs_validators for field in self.fields):
+            self._add_import(model_path, 'MinValueValidator', VALIDATOR_IMPORT)
         f = open(model_path, 'a')
 
         search_form_def = "\n".join([]).format(options.SEP, self.app_name, self.model_name)
+        field_lines = [options.SEP + field.code().replace('{', '{{').replace('}', '}}') for field in self.fields]
 
         class_def = "\n".join([
             'class {2}(models.Model, SdcModel):',
+            *field_lines,
+            *([''] if field_lines else []),
             '{0}class SearchForm(AbstractSearchForm):',
             '{0}{0}"""A default search form used in the list view. You can delete it if you dont need it"""',
             '{0}{0}CHOICES = (("id", "Id"),)',
@@ -71,7 +79,7 @@ class AddModelManager():
             '',
             '{0}@classmethod\n{0}def render(cls, template_name, context=None, request=None, using=None):\n{0}{0}if template_name == cls.SdcMeta.html_list_template:\n{0}{0}{0}sf = cls.SearchForm(data=context.get("filter", {{}}))\n{0}{0}{0}context = context | handle_search_form(context["instances"], sf,  range=10)\n{0}{0}return render_to_string(template_name=template_name, context=context, request=request, using=using)',
             '',
-            '{0}@classmethod\n{0}def is_authorised(cls, user, action, obj):\n{0}{0}return False',
+            '{0}@classmethod\n{0}def is_authorised(cls, user, action, obj):\n{0}{0}' + ACCESS[self.access],
             '',
             '{0}@classmethod\n{0}def get_queryset(cls, user, action, obj):\n{0}{0}return cls.objects.all()',
         ]).format(options.SEP, self.app_name, self.model_name)
@@ -98,6 +106,14 @@ class AddModelManager():
         ('render_to_string', 'from django.template.loader import render_to_string'),
         ('handle_search_form', 'from sdc_core.sdc_extentions.search import handle_search_form'),
     )
+
+    @staticmethod
+    def _add_import(file_path, name, line):
+        with open(file_path, 'rt') as fin:
+            data = fin.read()
+        if not re.search(rf'^\s*from\s+\S+\s+import\s+.*\b{name}\b', data, re.M):
+            with open(file_path, 'w') as modified:
+                modified.write(line + '\n' + data)
 
     def _check_if_sdcmodel_imported(self, file_path):
         """Adds each import the generated model needs that models.py does not have yet (one line per name)."""
