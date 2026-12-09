@@ -162,7 +162,7 @@ def create_project(task=None, condition='baseline', parent=None):
 
     if condition == 'kit':
         manage(project, 'sdc_agent', 'kit', 'install')
-    elif condition != 'baseline':
+    elif condition not in ('baseline', 'mcp'):
         raise ValueError(f'Unknown condition {condition}')
 
     (project / '.gitignore').write_text(GITIGNORE)

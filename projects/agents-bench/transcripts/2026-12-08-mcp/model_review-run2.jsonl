@@ -1,0 +1,23 @@
+{"turn": 1, "context": 21328, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__project_status,mcp__sdc-dev__project_knowledge,mcp__sdc-dev__new_model,mcp__sdc-dev__project_overview,mcp__sdc-dev__migrations_generate,mcp__sdc-dev__migrations_apply,mcp__sdc-dev__migrations_status,mcp__sdc-dev__django_check,mcp__sdc-dev__sdc_check,ReadMcpResourceToo…", "result_chars": 0}
+{"turn": 2, "context": 23062, "tool": "mcp__sdc-dev__project_overview", "input": "{\"app\": \"library\"}", "result_chars": 375}
+{"turn": 2, "context": 23062, "tool": "mcp__sdc-dev__project_knowledge", "input": "{}", "result_chars": 1232}
+{"turn": 3, "context": 23988, "tool": "ReadMcpResourceTool", "input": "{\"server\": \"sdc-dev\", \"uri\": \"sdc://guidance/models\"}", "result_chars": 4312}
+{"turn": 4, "context": 25888, "tool": "mcp__sdc-dev__new_model", "input": "{\"app\": \"library\", \"name\": \"Review\"}", "result_chars": 3203}
+{"turn": 5, "context": 27298, "text_chars": 69}
+{"turn": 5, "context": 27298, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-oaxkflml/library_site/library/models.py\"}", "result_chars": 2703}
+{"turn": 5, "context": 27298, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-oaxkflml/library_site/library/forms.py\"}", "result_chars": 495}
+{"turn": 6, "context": 28868, "text_chars": 0}
+{"turn": 6, "context": 28868, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-oaxkflml/library_site/library/models.py\", \"old_string\": \"class Review(models.Model, SdcModel):\\n    class SearchForm\", \"new_string\": \"class Review(models.Model, SdcModel):\\n    \\\"\\\"\\\"A review of one `Book`: an integer rating from 1 to 5 and a…", "result_chars": 166}
+{"turn": 6, "context": 28868, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-oaxkflml/library_site/library/models.py\", \"old_string\": \"from django.db import models\\n\", \"new_string\": \"from django.core.validators import MaxValueValidator, MinValueValidator\\nfrom django.db import models\\n\"}", "result_chars": 166}
+{"turn": 6, "context": 28868, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-oaxkflml/library_site/library/models.py\", \"old_string\": \"    @classmethod\\n    def is_authorised(cls, user, action, obj):\\n        return False\", \"new_string\": \"    def __str__(self):\\n        return f\\\"{self.book}: {self.rating}/5\\\"\\n\\n    @…", "result_chars": 166}
+{"turn": 6, "context": 28868, "tool": "Write", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-oaxkflml/library_site/library/forms.py\", \"content\": \"from django import forms\\nfrom django.forms.models import ModelForm\\n\\nfrom library.models import Author, Book, Review\\n\\n\\nclass AuthorForm(ModelForm):\\n    class Meta:\\n        model = Author\\n        fields =…", "result_chars": 165}
+{"turn": 7, "context": 30346, "text_chars": 0}
+{"turn": 7, "context": 30346, "tool": "mcp__sdc-dev__migrations_generate", "input": "{\"app\": \"library\"}", "result_chars": 631}
+{"turn": 8, "context": 30708, "tool": "mcp__sdc-dev__migrations_apply", "input": "{\"database\": \"default\"}", "result_chars": 671}
+{"turn": 9, "context": 31085, "text_chars": 46}
+{"turn": 9, "context": 31085, "tool": "Bash", "input": "{\"command\": \"python manage.py shell -c \\\"\\nfrom library.forms import ReviewForm\\nfrom library.models import Review\\nfor r in (0,1,5,6):\\n    print(r, ReviewForm(data={'book':'','rating':r}).errors.get('rating'))\\nprint(Review.SdcMeta.create_form, Review.SdcMeta.edit_form)\\n\\\" 2>&1 | grep -v W004\", \"…", "result_chars": 335}
+{"turn": 9, "context": 31085, "tool": "mcp__sdc-dev__sdc_check", "input": "{}", "result_chars": 565}
+{"turn": 10, "context": 31846, "text_chars": 0}
+{"turn": 10, "context": 31846, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__sdc_make_model_js\"}", "result_chars": 0}
+{"turn": 11, "context": 32096, "tool": "mcp__sdc-dev__sdc_make_model_js", "input": "{}", "result_chars": 628}
+{"turn": 12, "context": 32444, "text_chars": 1659}

@@ -8,7 +8,8 @@ Benchmark: how many tokens and turns does an AI coding agent need for typical SD
     python scripts/agent_bench/bench.py run --condition baseline --runs 3 [--task ID …] [--model M]
 
 Conditions: ``baseline`` (SDC project, no agent kit), ``kit`` (SDC project with the agent kit), ``free`` (the same
-app in plain Django; the agent may use any framework except SDC — tasks in tasks_free.py).
+app in plain Django; the agent may use any framework except SDC — tasks in tasks_free.py), ``mcp`` (the baseline
+project, no kit, with the SimpleDomControlMCP server ``sdc-dev`` connected over stdio; ``--mcp-checkout``).
     python scripts/agent_bench/bench.py summarize RESULTS.jsonl …
     python scripts/agent_bench/bench.py analyze RESULTS.jsonl …     # runs made with --transcripts
 
@@ -33,6 +34,31 @@ from project import REPO, changed_files, create_project, env_for, project_python
 from tasks import tasks_for  # noqa: E402
 
 RESULTS = REPO / 'projects' / 'agents-bench' / 'results'
+MCP_SERVER = 'sdc-dev'
+MCP_CHECKOUT = REPO.parent / 'SimpleDomControlMCP'
+CONDITIONS = ['baseline', 'kit', 'free', 'mcp']
+
+
+def write_mcp_config(project, checkout, timeout):
+    """The ``--mcp-config`` file of a run (next to the project, so it is not one of the agent's changes)."""
+    from project import python
+    config = {'mcpServers': {MCP_SERVER: {
+        'command': 'uv',
+        'args': ['run', '--locked', '--quiet', '--project', str(checkout), 'sdc-mcp', '--project', str(project),
+                 '--python', python(), '--timeout', str(timeout)]}}}
+    path = Path(project).parent / 'mcp.json'
+    path.write_text(json.dumps(config, indent=1))
+    return path
+
+
+def _mcp_version(checkout):
+    """Version and commit of the SimpleDomControlMCP checkout (``+dirty`` with uncommitted changes)."""
+    import re
+    match = re.search(r'(?m)^version = "([^"]+)"', (Path(checkout) / 'pyproject.toml').read_text())
+    commit = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=checkout, capture_output=True, text=True)
+    dirty = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=checkout,
+                           capture_output=True, text=True).stdout.strip()
+    return f"{match.group(1) if match else 'unknown'}+{commit.stdout.strip() or 'nogit'}{'+dirty' if dirty else ''}"
 
 
 def run_check(task, project, condition='baseline'):
@@ -97,20 +123,28 @@ def cmd_seed(args):
 def cmd_run(args):
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = (Path(args.out) if args.out else RESULTS / f'{datetime.date.today()}-{args.condition}.jsonl').resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         conditions = {json.loads(line).get('condition') for line in out.read_text().splitlines() if line.strip()}
         if conditions - {args.condition}:
             sys.exit(f'{out} already holds runs of condition(s) {", ".join(sorted(conditions))}; use another --out '
                      f'for condition {args.condition}')
     tasks = _tasks(args.task, args.condition)
+    mcp_checkout = Path(args.mcp_checkout).resolve() if args.condition == 'mcp' else None
+    if mcp_checkout is not None:
+        if not (mcp_checkout / 'pyproject.toml').exists():
+            sys.exit(f'No SimpleDomControlMCP checkout at {mcp_checkout} (--mcp-checkout)')
+        subprocess.run(['uv', 'sync', '--locked', '--quiet', '--project', str(mcp_checkout)], check=True)
     print(f'{len(tasks)} task(s) x {args.runs} run(s), condition {args.condition}, model {args.model or "default"}'
           f' -> {out}')
     for run in range(1, args.runs + 1):
         for task in tasks:
             project = create_project(task, condition=args.condition)
             try:
+                mcp_config = write_mcp_config(project, mcp_checkout, args.mcp_timeout) if mcp_checkout else None
                 agent = run_claude(project, task.full_prompt, args.model, args.budget, timeout_s=args.timeout,
-                                   permissions=args.permissions, transcript=args.transcripts)
+                                   permissions=args.permissions, transcript=args.transcripts,
+                                   mcp_config=mcp_config, mcp_server=MCP_SERVER)
                 check = run_check(task, project, args.condition)
                 files = changed_files(project)
             finally:
@@ -120,7 +154,8 @@ def cmd_run(args):
             record = {
                 'task': task.id, 'condition': args.condition, 'run': run, 'model': args.model or 'default',
                 'permissions': args.permissions,
-                'sdc_version': _sdc_version(), 'date': datetime.datetime.now().isoformat(timespec='seconds'),
+                'sdc_version': _sdc_version(),
+                **({'mcp_version': _mcp_version(mcp_checkout)} if mcp_checkout else {}), 'date': datetime.datetime.now().isoformat(timespec='seconds'),
                 'passed': check['passed'], 'checks': check['details'], 'changed_files': files,
                 'agent': {k: v for k, v in agent.items() if k != 'steps'}, 'total_input_tokens': total_input(agent),
             }
@@ -208,13 +243,13 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('selftest', help='check every task with its reference solution (no agent)')
     p.add_argument('--task', action='append')
-    p.add_argument('--condition', default='baseline', choices=['baseline', 'kit', 'free'])
+    p.add_argument('--condition', default='baseline', choices=CONDITIONS)
     p.add_argument('--keep', action='store_true', help='keep the projects')
     p = sub.add_parser('seed', help='build one seeded project and print its path')
     p.add_argument('--task')
-    p.add_argument('--condition', default='baseline', choices=['baseline', 'kit', 'free'])
+    p.add_argument('--condition', default='baseline', choices=CONDITIONS)
     p = sub.add_parser('run', help='run the agent on the tasks (costs API usage)')
-    p.add_argument('--condition', default='baseline', choices=['baseline', 'kit', 'free'])
+    p.add_argument('--condition', default='baseline', choices=CONDITIONS)
     p.add_argument('--task', action='append')
     p.add_argument('--runs', type=int, default=3)
     p.add_argument('--model', help='claude --model (default: the CLI default)')
@@ -229,6 +264,10 @@ def main():
     p.add_argument('--permissions', default='restricted', choices=['restricted', 'bypass'],
                    help='restricted (default): file tools + python/ls/cat/git status|diff; bypass: no permission '
                         'checks, only in a container or VM')
+    p.add_argument('--mcp-checkout', default=str(MCP_CHECKOUT),
+                   help='condition mcp: the SimpleDomControlMCP checkout (run with uv run --locked)')
+    p.add_argument('--mcp-timeout', type=int, default=300,
+                   help='condition mcp: sdc-mcp --timeout, seconds per command of the server')
     p = sub.add_parser('summarize', help='median tokens, turns, cost and success per task and condition')
     p.add_argument('files', nargs='+')
     p = sub.add_parser('analyze', help='tools, files, skills and commands per task (runs with --transcripts)')
