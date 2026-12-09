@@ -15,6 +15,10 @@ The server and the client are released with the same version number.
   failed tool calls and the seconds spent in MCP tools. `summarize` reports these metrics per condition (computed
   from the transcripts for older results) and the differences to `--reference` with a bootstrap 95 % interval;
   `analyze` groups by task and condition.
+- Agent benchmark: three held-out tasks (`author_books`: a controller with a tag argument, `book_year`: a new
+  field with a range on an existing model, `staff_authors`: permissions per action), not used to tune the agent
+  kit or the MCP server. `run` and `selftest` take `--set design|held-out|all` (`run` default: design), and
+  `summarize` reports the differences for the design tasks, the held-out tasks and all tasks separately.
 
 ## 0.171.2
 

@@ -5,7 +5,7 @@ Benchmark: how many tokens and turns does an AI coding agent need for typical SD
 
     python scripts/agent_bench/bench.py selftest [--task ID]       # no agent, no API costs
     python scripts/agent_bench/bench.py seed --task ID              # build one project to look at
-    python scripts/agent_bench/bench.py run --condition kit,mcp --runs 5 [--task ID …] [--model M]
+    python scripts/agent_bench/bench.py run --condition kit,mcp --runs 5 [--task ID … | --set held-out] [--model M]
 
 Conditions: ``baseline`` (SDC project, no agent kit), ``kit`` (SDC project with the agent kit), ``free`` (the same
 app in plain Django; the agent may use any framework except SDC — tasks in tasks_free.py), ``mcp`` (the baseline
@@ -16,7 +16,8 @@ project, no kit, with the SimpleDomControlMCP server ``sdc-dev`` connected over 
 ``run`` with several conditions (``--condition kit,mcp``) runs them alternately: for every run and task each
 condition once, in alternating order, so that drift over time (provider load, prices) affects all of them alike.
 ``summarize`` reports per condition the totals, run metrics from the transcripts and, against ``--reference``, the
-differences with a bootstrap 95 % interval (runs resampled within each task).
+differences with a bootstrap 95 % interval (runs resampled within each task), separately for the design tasks and
+the held-out tasks (``Task.held_out``: not used to tune the kit or the MCP server).
 
 Run it with the Python of the SimpleDomControl development environment (``poetry run``). ``run`` starts
 ``claude -p`` in temporary projects (by default with an allow-list of tools, see agent.py) and costs API usage
@@ -76,10 +77,16 @@ def run_check(task, project, condition='baseline'):
     return json.loads(line[len('RESULT '):])
 
 
-def _tasks(ids, condition='baseline'):
+TASK_SETS = ('design', 'held-out', 'all')
+
+
+def _tasks(ids, condition='baseline', task_set='design'):
+    """The tasks named by ``ids``, else those of ``task_set`` (design: the tasks the kit and the MCP server were
+    tuned on; held-out: the others)."""
     by_id = tasks_for(condition)
     if not ids:
-        return list(by_id.values())
+        return [t for t in by_id.values()
+                if task_set == 'all' or getattr(t, 'held_out', False) == (task_set == 'held-out')]
     unknown = [i for i in ids if i not in by_id]
     if unknown:
         sys.exit(f"Unknown task(s): {', '.join(unknown)}. Known: {', '.join(by_id)}")
@@ -97,7 +104,7 @@ def _sdc_version():
 def cmd_selftest(args):
     """Every check must fail on the seeded project and pass after the reference solution."""
     ok = True
-    for task in _tasks(args.task, args.condition):
+    for task in _tasks(args.task, args.condition, args.set):
         project = create_project(task, condition=args.condition)
         try:
             before = run_check(task, project, args.condition)
@@ -154,7 +161,7 @@ def cmd_run(args):
         if present - set(conditions):
             sys.exit(f'{out} already holds runs of condition(s) {", ".join(sorted(present))}; use another --out '
                      f'for condition(s) {", ".join(conditions)}')
-    task_ids = [task.id for task in _tasks(args.task, conditions[0])]
+    task_ids = [task.id for task in _tasks(args.task, conditions[0], args.set)]
     tasks = {condition: {task.id: task for task in _tasks(task_ids, condition)} for condition in conditions}
     mcp_checkout = Path(args.mcp_checkout).resolve() if 'mcp' in conditions else None
     if mcp_checkout is not None:
@@ -184,7 +191,8 @@ def cmd_run(args):
             if not keep:
                 remove_project(project)
         record = {
-            'task': task.id, 'condition': condition, 'run': run, 'model': args.model or 'default',
+            'task': task.id, 'held_out': task.held_out, 'condition': condition, 'run': run,
+            'model': args.model or 'default',
             'models_used': sorted((agent.get('model_usage') or {}).keys()),
             'claude_version': cli, 'permissions': args.permissions,
             'sdc_version': _sdc_version(),
@@ -270,6 +278,14 @@ def bootstrap_difference(records, condition, reference, measure, samples=5000, s
     return point, low, high, (point / reference_total if reference_total else None)
 
 
+def is_held_out(record):
+    """Whether a result belongs to a held-out task (older result files have no ``held_out`` field)."""
+    if 'held_out' in record:
+        return bool(record['held_out'])
+    task = tasks_for('baseline').get(record['task'])
+    return bool(task and task.held_out)
+
+
 METRIC_COLUMNS = ['model_calls', 'start_context', 'tool_search_calls', 'mcp_tool_calls', 'manage_py_in_shell',
                   'failed_tool_calls', 'mcp_tool_seconds']
 
@@ -322,17 +338,24 @@ def cmd_summarize(args):
     reference = args.reference or (sorted(by_condition)[0] if len(by_condition) > 1 else None)
     if reference in by_condition and len(by_condition) > 1:
         lines += ['', f'Difference to {reference} (totals scaled to its runs per task; bootstrap 95 % interval, '
-                      f'{args.samples} samples, runs resampled within each task):', '',
-                  '| condition | measure | difference | 95 % interval | relative |', '|---|---|---|---|---|']
-        for condition in sorted(c for c in by_condition if c != reference):
-            for name, measure in MEASURES.items():
-                result = bootstrap_difference(records, condition, reference, measure, args.samples)
-                if result is None:
-                    continue
-                point, low, high, relative = result
-                f = '{:+,.2f}' if name == 'cost USD' else '{:+,.0f}'
-                lines.append(f'| {condition} | {name} | {f.format(point)} | {f.format(low)} to {f.format(high)} | '
-                             + (f'{relative:+.1%}' if relative is not None else '-') + ' |')
+                      f'{args.samples} samples, runs resampled within each task; held-out tasks were not used to '
+                      'tune the kit or the MCP server):', '',
+                  '| tasks | condition | measure | difference | 95 % interval | relative |',
+                  '|---|---|---|---|---|---|']
+        sets = {name: [r for r in records if is_held_out(r) == (name == 'held-out')] for name in ('design', 'held-out')}
+        sets = {name: rs for name, rs in sets.items() if rs}
+        if len(sets) > 1:
+            sets['all'] = records
+        for set_name, set_records in sets.items():
+            for condition in sorted(c for c in by_condition if c != reference):
+                for name, measure in MEASURES.items():
+                    result = bootstrap_difference(set_records, condition, reference, measure, args.samples)
+                    if result is None:
+                        continue
+                    point, low, high, relative = result
+                    f = '{:+,.2f}' if name == 'cost USD' else '{:+,.0f}'
+                    lines.append(f'| {set_name} | {condition} | {name} | {f.format(point)} | {f.format(low)} to '
+                                 f'{f.format(high)} | ' + (f'{relative:+.1%}' if relative is not None else '-') + ' |')
     print('\n'.join(lines))
     return 0
 
@@ -375,6 +398,7 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('selftest', help='check every task with its reference solution (no agent)')
     p.add_argument('--task', action='append')
+    p.add_argument('--set', default='all', choices=TASK_SETS, help='tasks without --task (default: all)')
     p.add_argument('--condition', default='baseline', choices=CONDITIONS)
     p.add_argument('--keep', action='store_true', help='keep the projects')
     p = sub.add_parser('seed', help='build one seeded project and print its path')
@@ -384,6 +408,9 @@ def main():
     p.add_argument('--condition', default=['baseline'], type=_conditions,
                    help=f'one condition or several, comma-separated, run alternately ({", ".join(CONDITIONS)})')
     p.add_argument('--task', action='append')
+    p.add_argument('--set', default='design', choices=TASK_SETS,
+                   help='tasks without --task: design (default; the tasks the kit and MCP were tuned on), held-out '
+                        'or all')
     p.add_argument('--runs', type=int, default=5, help='runs per task and condition (default: 5)')
     p.add_argument('--model', help='claude --model (default: the CLI default)')
     p.add_argument('--budget', type=float, default=3.0, help='max USD per run (claude --max-budget-usd)')

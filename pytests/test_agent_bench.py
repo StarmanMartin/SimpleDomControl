@@ -83,3 +83,35 @@ def test_bootstrap_difference_scales_to_the_reference_runs():
     assert low == pytest.approx(-1.0) and high == pytest.approx(-1.0)  # no spread within the tasks
     assert relative == pytest.approx(-0.25)
     assert bench.bootstrap_difference(records, 'free', 'kit', bench.MEASURES['cost USD']) is None
+
+
+def test_task_sets():
+    design = [t.id for t in bench._tasks(None)]
+    held_out = [t.id for t in bench._tasks(None, task_set='held-out')]
+    assert 'model_review' in design and 'book_year' not in design
+    assert held_out == ['author_books', 'book_year', 'staff_authors']
+    assert len(bench._tasks(None, task_set='all')) == len(design) + len(held_out)
+    # Named tasks are taken from every set.
+    assert [t.id for t in bench._tasks(['book_year', 'document'])] == ['book_year', 'document']
+
+
+def test_held_out_of_old_records_comes_from_the_task():
+    assert bench.is_held_out({'task': 'staff_authors'})
+    assert not bench.is_held_out({'task': 'model_review'})
+    assert bench.is_held_out({'task': 'model_review', 'held_out': True})
+
+
+def test_summarize_reports_the_sets_separately(tmp_path, capsys):
+    def record(task, condition, cost):
+        return {'task': task, 'condition': condition, 'run': 1, 'passed': True, 'total_input_tokens': 100,
+                'agent': {'cost_usd': cost, 'output_tokens': 10, 'turns': 3}}
+    rows = [record('model_review', 'kit', 1.0), record('model_review', 'mcp', 0.8),
+            record('book_year', 'kit', 1.0), record('book_year', 'mcp', 1.5)]
+    path = tmp_path / 'r.jsonl'
+    path.write_text('\n'.join(json.dumps(r) for r in rows))
+    import argparse
+    bench.cmd_summarize(argparse.Namespace(files=[str(path)], reference='kit', samples=200))
+    out = capsys.readouterr().out
+    assert '| design | mcp | cost USD | -0.20 |' in out
+    assert '| held-out | mcp | cost USD | +0.50 |' in out
+    assert '| all | mcp | cost USD | +0.30 |' in out
