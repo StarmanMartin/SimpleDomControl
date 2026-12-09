@@ -1,0 +1,22 @@
+{"turn": 1, "context": 21295, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__project_knowledge,mcp__sdc-dev__project_status,mcp__sdc-dev__sdc_check,mcp__sdc-dev__project_overview,ReadMcpResourceTool\"}", "result_chars": 0}
+{"turn": 2, "context": 22208, "tool": "mcp__sdc-dev__project_knowledge", "input": "{}", "result_chars": 1232}
+{"turn": 2, "context": 22208, "tool": "mcp__sdc-dev__sdc_check", "input": "{\"strict\": true}", "result_chars": 565}
+{"turn": 3, "context": 23225, "tool": "ReadMcpResourceTool", "input": "{\"server\": \"sdc-dev\", \"uri\": \"sdc://guidance/teaching\"}", "result_chars": 2145}
+{"turn": 3, "context": 23225, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-gpjqk1x2/library_site/library/models.py\"}", "result_chars": 1125}
+{"turn": 3, "context": 23225, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-gpjqk1x2/library_site/library/Assets/src/library/controller/book_detail/book_detail.js\"}", "result_chars": 957}
+{"turn": 4, "context": 25349, "text_chars": 78}
+{"turn": 4, "context": 25349, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-gpjqk1x2/library_site; ls library library/Assets/src/library/controller/*; cat library/sdc_views.py library/forms.py 2>/dev/null; find library -name \\\"*.html\\\" | xargs -I{} sh -c 'echo \\\"== {}\\\"; cat {}'\", \"description\": \"Inspect library app files\"}", "result_chars": 125, "error": true}
+{"turn": 5, "context": 25639, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-gpjqk1x2/library_site; ls library library/Assets/src/library/controller/*; cat library/sdc_views.py library/forms.py; find library -name \\\"*.html\\\"\", \"description\": \"Inspect library app files\"}", "result_chars": 888}
+{"turn": 6, "context": 26165, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-gpjqk1x2/library_site; cat library/templates/library/sdc/book_detail.html library/Assets/src/library/controller/book_detail/book_detail.html library/sdc_urls.py\", \"description\": \"Show templates and urls\"}", "result_chars": 368}
+{"turn": 7, "context": 26515, "text_chars": 0}
+{"turn": 7, "context": 26515, "text_chars": 99}
+{"turn": 7, "context": 26515, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-gpjqk1x2/library_site/library/Assets/src/library/controller/book_detail/book_detail.js\", \"old_string\": \"\\n\\nclass BookDetailController\", \"new_string\": \"\\n\\n/**\\n * Detail page for a book of the library (`<book-detail>`).\\n *\\n * - No argument…", "result_chars": 213}
+{"turn": 7, "context": 26515, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-gpjqk1x2/library_site/library/models.py\", \"old_string\": \"class Author(models.Model, SdcModel):\\n\", \"new_string\": \"class Author(models.Model, SdcModel):\\n    \\\"\\\"\\\"An author of books in the library, identified by a `name`.\\n\\n    - Every user,…", "result_chars": 166}
+{"turn": 7, "context": 26515, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-gpjqk1x2/library_site/library/models.py\", \"old_string\": \"class Book(models.Model, SdcModel):\\n\", \"new_string\": \"class Book(models.Model, SdcModel):\\n    \\\"\\\"\\\"A book in the library with a `title`, written by exactly one `Author`.\\n\\n    - Eve…", "result_chars": 166}
+{"turn": 8, "context": 27623, "tool": "mcp__sdc-dev__sdc_check", "input": "{\"strict\": true}", "result_chars": 56}
+{"turn": 8, "context": 27623, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-gpjqk1x2/library_site; python manage.py sdc_prepare_teaching 2>&1 | tail -15\", \"description\": \"Check list of undocumented items\"}", "result_chars": 1008}
+{"turn": 9, "context": 28288, "text_chars": 0}
+{"turn": 9, "context": 28288, "text_chars": 88}
+{"turn": 9, "context": 28288, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-gpjqk1x2/library_site; timeout 300 python manage.py sdc_teach --per-app --no-ask 2>&1 | tail -15; git status --short\", \"description\": \"Generate SDC skill files per app\", \"timeout\": 320000}", "result_chars": 427}
+{"turn": 10, "context": 28822, "text_chars": 0}
+{"turn": 10, "context": 28822, "text_chars": 1553}

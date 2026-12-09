@@ -1,0 +1,17 @@
+{"turn": 1, "context": 22132, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__mcp_status,mcp__sdc-dev__api_token_create,mcp__sdc-dev__guidance\"}", "result_chars": 0}
+{"turn": 2, "context": 22929, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "result_chars": 466}
+{"turn": 2, "context": 22929, "tool": "mcp__sdc-dev__guidance", "input": "{\"topic\": \"api-mcp\"}", "result_chars": 3143}
+{"turn": 3, "context": 24750, "tool": "Grep", "input": "{\"pattern\": \"SDC_MCP|SDC_API\", \"path\": \"/tmp/sdc-agent-bench-kjzgd4nj/library_site/test_django_project/settings.py\", \"output_mode\": \"content\", \"-A\": 6}", "result_chars": 579}
+{"turn": 4, "context": 25230, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-kjzgd4nj/library_site/test_django_project/settings.py\", \"offset\": 137, \"limit\": 4}", "result_chars": 97}
+{"turn": 4, "context": 25230, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-kjzgd4nj/library_site/test_django_project/settings.py\", \"old_string\": \"    'enabled': False,\\n    'models': '__all__',\", \"new_string\": \"    'enabled': True,\\n    'models': ['Book'],\"}", "result_chars": 114}
+{"turn": 5, "context": 25697, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "result_chars": 445}
+{"turn": 5, "context": 25697, "tool": "mcp__sdc-dev__api_token_create", "input": "{\"user\": \"admin\", \"name\": \"MCP read-only Book\", \"privileges\": [\"model:Book:read\"], \"secret_file\": \"mcp_token.txt\"}", "result_chars": 317}
+{"turn": 6, "context": 26355, "text_chars": 0}
+{"turn": 6, "context": 26355, "text_chars": 92}
+{"turn": 6, "context": 26355, "tool": "Bash", "input": "{\"command\": \"DJANGO_SETTINGS_MODULE=test_django_project.settings python -c \\\"\\nimport django;django.setup()\\nfrom django.test import Client\\nt=open('mcp_token.txt').read()\\nc=Client(headers={'Authorization':f'Bearer {t}'},HTTP_HOST='localhost')\\nr=c.post('/sdc_mcp/','{\\\\\\\"jsonrpc\\\\\\\":\\\\\\\"2.0\\\\\\\",\\\\\\…", "result_chars": 502, "error": true}
+{"turn": 7, "context": 27036, "text_chars": 0}
+{"turn": 7, "context": 27036, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__django_check\"}", "result_chars": 0}
+{"turn": 8, "context": 27261, "tool": "mcp__sdc-dev__django_check", "input": "{}", "result_chars": 280}
+{"turn": 9, "context": 27467, "text_chars": 0}
+{"turn": 9, "context": 27467, "tool": "Bash", "input": "{\"command\": \"wc -c mcp_token.txt && head -c 4 mcp_token.txt\", \"description\": \"Check token file size and prefix\"}", "result_chars": 21}
+{"turn": 10, "context": 27674, "text_chars": 1099}

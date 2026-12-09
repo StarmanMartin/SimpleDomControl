@@ -1,0 +1,15 @@
+{"turn": 1, "context": 21309, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__project_knowledge,mcp__sdc-dev__project_status,ReadMcpResourceTool\"}", "result_chars": 0}
+{"turn": 2, "context": 21869, "tool": "mcp__sdc-dev__project_knowledge", "input": "{}", "result_chars": 1232}
+{"turn": 3, "context": 22516, "tool": "ReadMcpResourceTool", "input": "{\"server\": \"sdc-dev\", \"uri\": \"sdc://guidance/api-mcp\"}", "result_chars": 3214}
+{"turn": 4, "context": 24109, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-vstavfqe/library_site; ls; grep -rn \\\"SDC_MCP\\\\|SDC_API\\\\|INSTALLED_APPS\\\" --include=settings.py . ; grep -rn \\\"class Book\\\" --include=*.py .; grep -rn \\\"sdc_mcp\\\\|sdc_api\\\" --include=urls.py .\"}", "result_chars": 806}
+{"turn": 5, "context": 24683, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-vstavfqe/library_site; sed -n 120,150p test_django_project/settings.py; sed -n 20,80p library/models.py; grep -n \\\"mcp\\\" -r library/*.py\"}", "result_chars": 1898}
+{"turn": 6, "context": 25704, "text_chars": 64}
+{"turn": 6, "context": 25704, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-vstavfqe/library_site; python - <<'E'\\np='test_django_project/settings.py'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"SDC_MCP = {\\n    'enabled': False,\\n    'models': '__all__',\\\"\\\"\\\",\\\"\\\"\\\"SDC_MCP = {\\n    'enabled': True,\\n    'models': ['Book'],\\\"\\\"\\\")\\nopen(p,'w')…", "result_chars": 415}
+{"turn": 7, "context": 26279, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-vstavfqe/library_site; printf '%s' 'sdc_fVEOS6Zj1MgBGlIhyohRPLJ2FvvqutY0OUM59e4PzqI' > mcp_token.txt; cat > /tmp/chk_mcp.py <<'E'\\nfrom django.test import Client\\nt=open('mcp_token.txt').read()\\nc=Client(headers={'Authorization': f'Bearer {t}'}, SERVER_NAME='loca…", "result_chars": 59, "error": true}
+{"turn": 8, "context": 26787, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-vstavfqe/library_site; printf '%s' 'sdc_fVEOS6Zj1MgBGlIhyohRPLJ2FvvqutY0OUM59e4PzqI' > mcp_token.txt; wc -c mcp_token.txt\"}", "result_chars": 16}
+{"turn": 8, "context": 26787, "tool": "Write", "input": "{\"file_path\": \"/tmp/chk_mcp/chk.py\", \"content\": \"import json\\nfrom django.test import Client\\nt = open('mcp_token.txt').read()\\nc = Client(headers={'Authorization': f'Bearer {t}'})\\ndef call(method, params=None):\\n    body = {\\\"jsonrpc\\\": \\\"2.0\\\", \\\"id\\\": 1, \\\"method\\\": method}\\n    if params:\\n    …", "result_chars": 115}
+{"turn": 9, "context": 27389, "tool": "Bash", "input": "{\"command\": \"cd /tmp/sdc-agent-bench-vstavfqe/library_site; python manage.py shell < /tmp/chk_mcp/chk.py 2>&1 | grep -v W004 | tail -4; git status --short\"}", "result_chars": 182, "error": true}
+{"turn": 10, "context": 27629, "text_chars": 0}
+{"turn": 10, "context": 27629, "tool": "Bash", "input": "{\"command\": \"python manage.py shell -c \\\"exec(open('/tmp/chk_mcp/chk.py').read())\\\"\"}", "result_chars": 1070}
+{"turn": 11, "context": 28292, "text_chars": 0}
+{"turn": 11, "context": 28292, "text_chars": 1133}

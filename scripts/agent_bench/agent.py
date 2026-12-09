@@ -14,27 +14,36 @@ RESTRICTED_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep',
                     'Bash(git status:*)', 'Bash(git diff:*)']
 
 
-def permission_args(mode):
+def permission_args(mode, extra_tools=()):
     if mode == 'restricted':
-        return ['--permission-mode', 'acceptEdits', '--allowedTools', ','.join(RESTRICTED_TOOLS)]
+        return ['--permission-mode', 'acceptEdits', '--allowedTools', ','.join([*RESTRICTED_TOOLS, *extra_tools])]
     if mode == 'bypass':
         return ['--permission-mode', 'bypassPermissions']
     raise ValueError(f'Unknown permission mode {mode}')
 
 
 def run_claude(project, prompt, model, budget_usd, timeout_s=1800, extra_args=(), permissions='restricted',
-               transcript=False):
+               transcript=False, mcp_config=None, mcp_server=None):
     """
     Runs ``claude -p`` in ``project`` and returns a dict with turns, tokens, cost, duration and the final message.
-    User settings, hooks and MCP servers are not loaded. ``permissions``: ``restricted`` (default: file tools and
-    the commands in ``RESTRICTED_TOOLS``) or ``bypass`` (no permission checks; only in a container or VM).
+    User settings, hooks and MCP servers (other than ``mcp_config``) are not loaded. ``permissions``:
+    ``restricted`` (default: file tools and the commands in ``RESTRICTED_TOOLS``) or ``bypass``
+    (no permission checks; only in a container or VM).
     ``transcript``: also return ``steps`` (see ``parse_stream``), using the stream-json output.
+    ``mcp_config``: an MCP config file for ``--mcp-config`` (still with ``--strict-mcp-config``); the tools of the
+    server ``mcp_server`` are added to the restricted allow-list. With ``transcript``, ``mcp_servers`` holds the
+    status of each configured server at the start of the session (``connected``, ``failed``, ...).
     """
     output_format = ['--output-format', 'stream-json', '--verbose'] if transcript else ['--output-format', 'json']
-    command = ['claude', '-p', prompt, *output_format, *permission_args(permissions),
+    # The server's tools and Claude Code's tools that read MCP resources (the SDC guidance is served as resources)
+    extra_tools = [f'mcp__{mcp_server}', 'ListMcpResourcesTool', 'ReadMcpResourceTool'] \
+        if mcp_config and mcp_server else []
+    command = ['claude', '-p', prompt, *output_format, *permission_args(permissions, extra_tools),
                '--setting-sources', 'project,local',
                '--strict-mcp-config', '--no-session-persistence',
                '--max-budget-usd', str(budget_usd)]
+    if mcp_config:
+        command += ['--mcp-config', str(mcp_config)]
     if model:
         command += ['--model', model]
     command += list(extra_args)
@@ -69,6 +78,8 @@ def run_claude(project, prompt, model, budget_usd, timeout_s=1800, extra_args=()
         'output_tokens': usage.get('output_tokens'),
         'model_usage': data.get('modelUsage'),
         'final_message': (data.get('result') or '')[-1500:],
+        **({'mcp_servers': {s.get('name'): s.get('status') for s in data['mcp_servers']}}
+           if data.get('mcp_servers') is not None else {}),
     }
 
 
@@ -99,13 +110,16 @@ def parse_stream(stdout):
     ``{'turn', 'context', 'text_chars'}`` for answers without tools. File contents are not stored.
     """
     result, steps, by_id, turn, last_message = None, [], {}, 0, object()
+    mcp_servers = None
     for line in stdout.splitlines():
         line = line.strip()
         if not line.startswith('{'):
             continue
         event = json.loads(line)
         kind = event.get('type')
-        if kind == 'result':
+        if kind == 'system' and event.get('subtype') == 'init':
+            mcp_servers = event.get('mcp_servers')
+        elif kind == 'result':
             result = event
         elif kind == 'assistant':
             message = event.get('message') or {}
@@ -135,6 +149,8 @@ def parse_stream(stdout):
                         step['error'] = True
     if result is None:
         raise ValueError('no result event in the stream')
+    if mcp_servers is not None:
+        result = {**result, 'mcp_servers': mcp_servers}
     return result, steps
 
 

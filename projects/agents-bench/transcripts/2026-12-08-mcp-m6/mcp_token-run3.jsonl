@@ -1,0 +1,13 @@
+{"turn": 1, "context": 22129, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__mcp_status,mcp__sdc-dev__api_token_create,mcp__sdc-dev__guidance\"}", "result_chars": 0}
+{"turn": 2, "context": 22926, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "result_chars": 466}
+{"turn": 2, "context": 22926, "tool": "mcp__sdc-dev__guidance", "input": "{\"topic\": \"api-mcp\"}", "result_chars": 3143}
+{"turn": 3, "context": 24749, "tool": "Grep", "input": "{\"pattern\": \"SDC_MCP\", \"path\": \"/tmp/sdc-agent-bench-tdc5ect_/library_site/test_django_project/settings.py\", \"output_mode\": \"content\", \"-A\": 6}", "result_chars": 149}
+{"turn": 4, "context": 25021, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-tdc5ect_/library_site/test_django_project/settings.py\", \"offset\": 136, \"limit\": 6}", "result_chars": 148}
+{"turn": 4, "context": 25021, "tool": "Bash", "input": "{\"command\": \"ls && cat .gitignore 2>/dev/null | head -30\", \"description\": \"List project root and gitignore\"}", "result_chars": 167}
+{"turn": 5, "context": 25506, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-tdc5ect_/library_site/test_django_project/settings.py\", \"old_string\": \"    'enabled': False,\\n    'models': '__all__',\", \"new_string\": \"    'enabled': True,\\n    'models': ['Book'],\"}", "result_chars": 114}
+{"turn": 5, "context": 25506, "tool": "mcp__sdc-dev__api_token_create", "input": "{\"user\": \"admin\", \"name\": \"MCP read-only Book\", \"privileges\": [\"model:Book:read\"], \"secret_file\": \"mcp_token.txt\"}", "result_chars": 317}
+{"turn": 5, "context": 25506, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "result_chars": 445}
+{"turn": 6, "context": 26399, "text_chars": 0}
+{"turn": 6, "context": 26399, "text_chars": 101}
+{"turn": 6, "context": 26399, "tool": "Bash", "input": "{\"command\": \"wc -c mcp_token.txt && python manage.py shell -c \\\"\\nfrom django.test import Client\\nt=open('mcp_token.txt').read()\\nc=Client(headers={'Authorization': f'Bearer {t}'})\\nr=c.post('/sdc_mcp/','{\\\\\\\"jsonrpc\\\\\\\":\\\\\\\"2.0\\\\\\\",\\\\\\\"id\\\\\\\":1,\\\\\\\"method\\\\\\\":\\\\\\\"tools/list\\\\\\\"}',content_type='appl…", "result_chars": 542}
+{"turn": 7, "context": 27384, "text_chars": 844}

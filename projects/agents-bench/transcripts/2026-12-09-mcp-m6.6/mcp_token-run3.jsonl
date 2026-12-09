@@ -1,0 +1,14 @@
+{"turn": 1, "context": 23780, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__mcp_status,mcp__sdc-dev__api_token_create\"}", "result_chars": 0}
+{"turn": 1, "context": 23780, "tool": "mcp__sdc-dev__guidance", "input": "{\"topic\": \"api-mcp\"}", "result_chars": 3143}
+{"turn": 2, "context": 25947, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "result_chars": 466}
+{"turn": 3, "context": 26212, "tool": "Grep", "input": "{\"pattern\": \"SDC_MCP\", \"path\": \"/tmp/sdc-agent-bench-0tvnx26f/library_site/test_django_project/settings.py\", \"output_mode\": \"content\", \"-A\": 6}", "result_chars": 149}
+{"turn": 4, "context": 26487, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-0tvnx26f/library_site/test_django_project/settings.py\", \"offset\": 135, \"limit\": 7}", "result_chars": 250}
+{"turn": 5, "context": 26762, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-0tvnx26f/library_site/test_django_project/settings.py\", \"old_string\": \"    'enabled': False,\\n    'models': '__all__',\", \"new_string\": \"    'enabled': True,\\n    'models': ['Book'],\"}", "result_chars": 114}
+{"turn": 5, "context": 26762, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "result_chars": 445}
+{"turn": 6, "context": 27320, "text_chars": 85}
+{"turn": 6, "context": 27320, "tool": "mcp__sdc-dev__api_token_create", "input": "{\"user\": \"admin\", \"name\": \"MCP Book read-only\", \"privileges\": [\"model:Book:read\"], \"secret_file\": \"mcp_token.txt\"}", "result_chars": 317}
+{"turn": 7, "context": 27690, "text_chars": 0}
+{"turn": 7, "context": 27690, "text_chars": 56}
+{"turn": 7, "context": 27690, "tool": "Bash", "input": "{\"command\": \"python manage.py shell -c \\\"\\nfrom django.test import Client\\nt=open('mcp_token.txt').read()\\nr=Client(headers={'Authorization': f'Bearer {t}'}).post('/sdc_mcp/', '{\\\\\\\"jsonrpc\\\\\\\": \\\\\\\"2.0\\\\\\\", \\\\\\\"id\\\\\\\": 1, \\\\\\\"method\\\\\\\": \\\\\\\"tools/list\\\\\\\"}', content_type='application/json')\\nprint…", "result_chars": 142}
+{"turn": 8, "context": 28078, "text_chars": 0}
+{"turn": 8, "context": 28078, "text_chars": 870}
