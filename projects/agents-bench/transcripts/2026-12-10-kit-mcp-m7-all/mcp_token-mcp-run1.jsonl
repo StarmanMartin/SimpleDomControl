@@ -1,0 +1,8 @@
+{"turn": 1, "context": 23043, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "at": 2.435, "result_chars": 466, "duration_s": 0.489}
+{"turn": 2, "context": 23303, "tool": "Grep", "input": "{\"pattern\": \"SDC_MCP\", \"path\": \"test_django_project/settings.py\", \"output_mode\": \"content\", \"-A\": 5}", "at": 5.087, "result_chars": 108, "duration_s": 0.015}
+{"turn": 3, "context": 23522, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-ielqewtr/library_site/test_django_project/settings.py\", \"old_string\": \"    'enabled': False,\\n    'models': '__all__',\", \"new_string\": \"    'enabled': True,\\n    'models': ['Book'],\"}", "at": 7.877, "result_chars": 114, "duration_s": 0.016}
+{"turn": 3, "context": 23522, "tool": "mcp__sdc-dev__api_token_create", "input": "{\"user\": \"admin\", \"name\": \"mcp-book-read\", \"privileges\": [\"model:Book:read\"], \"secret_file\": \"/tmp/sdc-agent-bench-ielqewtr/library_site/mcp_token.txt\"}", "at": 8.827, "result_chars": 380, "duration_s": 0.641}
+{"turn": 4, "context": 24174, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "at": 12.004, "result_chars": 445, "duration_s": 0.479}
+{"turn": 4, "context": 24174, "tool": "Bash", "input": "{\"command\": \"wc -c mcp_token.txt && git status --short\", \"description\": \"Check token file size and git status\"}", "at": 12.653, "result_chars": 68, "duration_s": 0.078}
+{"turn": 5, "context": 24645, "text_chars": 0, "at": 17.963}
+{"turn": 5, "context": 24645, "text_chars": 862, "at": 17.965}

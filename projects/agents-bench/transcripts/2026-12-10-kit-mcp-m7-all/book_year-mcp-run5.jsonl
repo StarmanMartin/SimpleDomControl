@@ -1,0 +1,16 @@
+{"turn": 1, "context": 23026, "tool": "mcp__sdc-dev__project_where", "input": "{\"names\": [\"Book\"], \"show_code\": true}", "at": 2.06, "result_chars": 1288, "duration_s": 0.529}
+{"turn": 2, "context": 23689, "text_chars": 0, "at": 4.023}
+{"turn": 2, "context": 23689, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-0gk1992w/library_site/library/models.py\", \"old_string\": \"    author = models.ForeignKey(Author, on_delete=models.CASCADE)\\n\\n    class SdcMeta:\\n        edit_form = \\\"library.forms.BookForm\\\"\", \"new_string\": \"    author = models.ForeignKey(Au…", "at": 5.886, "result_chars": 100, "duration_s": 0.02}
+{"turn": 2, "context": 23689, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-0gk1992w/library_site/library/models.py\", \"old_string\": \"from django.db import models\\n\", \"new_string\": \"from django.core.validators import MaxValueValidator, MinValueValidator\\nfrom django.db import models\\n\"}", "at": 6.838, "result_chars": 100, "duration_s": 0.01}
+{"turn": 2, "context": 23689, "tool": "Grep", "input": "{\"pattern\": \"DATABASES|'NAME'|\\\"NAME\\\"\", \"glob\": \"**/settings*.py\", \"output_mode\": \"content\", \"-A\": 3}", "at": 7.688, "result_chars": 1096, "duration_s": 0.015}
+{"turn": 3, "context": 24968, "tool": "mcp__sdc-dev__model_finish", "input": "{\"app\": \"library\", \"database\": \"default\"}", "at": 8.786, "result_chars": 2560, "duration_s": 2.114}
+{"turn": 4, "context": 26145, "tool": "mcp__sdc-dev__verify", "input": "{}", "at": 11.735, "result_chars": 1578, "duration_s": 2.596}
+{"turn": 5, "context": 26864, "text_chars": 0, "at": 16.093}
+{"turn": 5, "context": 26864, "tool": "Bash", "input": "{\"command\": \"python manage.py shell -c \\\"\\nfrom library.forms import BookForm\\nfrom library.models import Author\\na=Author.objects.first()\\nprint(a)\\nfor y in ['', '1449','1450','2100','2101']:\\n    f=BookForm(data={'title':'t','author':a.pk if a else '', 'year':y}); f.is_valid(); print(repr(y), f.e…", "at": 18.061, "result_chars": 139, "duration_s": 0.007, "error": true}
+{"turn": 6, "context": 27338, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__validate_form\"}", "at": 19.103, "result_chars": 0, "duration_s": 0.003}
+{"turn": 7, "context": 27687, "text_chars": 89, "at": 20.494}
+{"turn": 7, "context": 27687, "tool": "mcp__sdc-dev__validate_form", "input": "{\"model\": \"Book\", \"data\": {\"title\": \"t\", \"year\": 1449}}", "at": 21.044, "result_chars": 193, "duration_s": 0.553}
+{"turn": 7, "context": 27687, "tool": "mcp__sdc-dev__validate_form", "input": "{\"model\": \"Book\", \"data\": {\"title\": \"t\", \"year\": 2101}}", "at": 21.594, "result_chars": 190, "duration_s": 0.519}
+{"turn": 7, "context": 27687, "tool": "mcp__sdc-dev__validate_form", "input": "{\"model\": \"Book\", \"data\": {\"title\": \"t\", \"year\": 2100}}", "at": 22.045, "result_chars": 130, "duration_s": 0.604}
+{"turn": 8, "context": 28333, "text_chars": 0, "at": 27.349}
+{"turn": 8, "context": 28333, "text_chars": 1277, "at": 27.351}

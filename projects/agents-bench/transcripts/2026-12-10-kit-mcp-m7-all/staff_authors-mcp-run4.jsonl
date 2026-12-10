@@ -1,0 +1,9 @@
+{"turn": 1, "context": 23013, "tool": "mcp__sdc-dev__project_where", "input": "{\"names\": [\"Author\", \"Book\"], \"show_code\": true, \"guidance\": true}", "at": 2.1, "result_chars": 7013, "duration_s": 0.999}
+{"turn": 2, "context": 26066, "text_chars": 0, "at": 4.798}
+{"turn": 2, "context": 26066, "tool": "Bash", "input": "{\"command\": \"ls library; cat library/tests.py 2>/dev/null | head -50\", \"description\": \"List app files and tests\"}", "at": 5.549, "result_chars": 178, "duration_s": 0.079}
+{"turn": 3, "context": 26405, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-s97jn4m3/library_site/library/models.py\", \"old_string\": \"class Author(models.Model, SdcModel):\\n    name = models.CharField(max_length=255)\\n\\n    class SdcMeta:\\n        edit_form = \\\"library.forms.AuthorForm\\\"\\n        create_form = \\\"libra…", "at": 9.253, "result_chars": 100, "duration_s": 0.018}
+{"turn": 4, "context": 26975, "text_chars": 0, "at": 11.059}
+{"turn": 4, "context": 26975, "text_chars": 25, "at": 11.06}
+{"turn": 4, "context": 26975, "tool": "Write", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-s97jn4m3/library_site/library/tests.py\", \"content\": \"from django.contrib.auth import get_user_model\\nfrom django.contrib.auth.models import AnonymousUser\\nfrom django.test import TestCase\\n\\nfrom library.models import Author, Book\\n\\nREAD = [\\\"connect\\\", \\\"load\\\",…", "at": 14.813, "result_chars": 165, "duration_s": 0.014}
+{"turn": 4, "context": 26975, "tool": "mcp__sdc-dev__verify", "input": "{}", "at": 14.912, "result_chars": 1283, "duration_s": 4.19}
+{"turn": 5, "context": 28324, "text_chars": 1068, "at": 24.304}

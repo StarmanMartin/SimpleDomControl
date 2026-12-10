@@ -1,0 +1,9 @@
+{"turn": 1, "context": 23042, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "at": 9.505, "result_chars": 466, "duration_s": 0.438}
+{"turn": 1, "context": 23042, "tool": "ToolSearch", "input": "{\"query\": \"select:mcp__sdc-dev__guidance\"}", "at": 9.799, "result_chars": 0, "duration_s": 0.146}
+{"turn": 2, "context": 23586, "tool": "Grep", "input": "{\"pattern\": \"SDC_MCP\", \"path\": \"test_django_project/settings.py\", \"output_mode\": \"content\", \"-A\": 5}", "at": 12.41, "result_chars": 108, "duration_s": 0.014}
+{"turn": 2, "context": 23586, "tool": "mcp__sdc-dev__guidance", "input": "{\"topic\": \"api-mcp\"}", "at": 12.66, "result_chars": 3143, "duration_s": 0.452}
+{"turn": 3, "context": 25348, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-lzu8470s/library_site/test_django_project/settings.py\", \"old_string\": \"    'enabled': False,\\n    'models': '__all__',\", \"new_string\": \"    'enabled': True,\\n    'models': ['Book'],\"}", "at": 15.292, "result_chars": 114, "duration_s": 0.016}
+{"turn": 3, "context": 25348, "tool": "mcp__sdc-dev__api_token_create", "input": "{\"user\": \"admin\", \"name\": \"mcp book read\", \"privileges\": [\"model:Book:read\"], \"secret_file\": \"/tmp/sdc-agent-bench-lzu8470s/library_site/mcp_token.txt\"}", "at": 16.246, "result_chars": 380, "duration_s": 0.588}
+{"turn": 4, "context": 25998, "tool": "mcp__sdc-dev__mcp_status", "input": "{}", "at": 19.163, "result_chars": 445, "duration_s": 0.544}
+{"turn": 4, "context": 25998, "tool": "Bash", "input": "{\"command\": \"wc -c mcp_token.txt && head -c 4 mcp_token.txt; echo; git status --short\", \"description\": \"Check token file shape and git status\"}", "at": 19.961, "result_chars": 73, "duration_s": 0.079}
+{"turn": 5, "context": 26488, "text_chars": 818, "at": 24.063}
