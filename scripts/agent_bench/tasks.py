@@ -5,6 +5,9 @@ Benchmark tasks (see projects/agents.plan.md, WP0.1). Each task has
 - ``seed(project)``: optional extra seed, before migrations and the seed commit
 - ``check(project)``: runs inside the project (Django set up by ``run_check.py``); returns ``(passed, details)``
 - ``solve(project)``: a reference solution for ``bench.py selftest`` (check fails before, passes after)
+- ``held_out``: not used to design the agent kit or the MCP server. ``run`` takes these tasks only with ``--set
+  held-out`` or ``--set all``, and ``summarize`` reports them separately, so a change tuned on the design tasks
+  can be tested for whether it generalizes.
 
 Nothing here imports Django at module level: the module is also imported by the harness process.
 """
@@ -33,6 +36,7 @@ class Task:
     solve: Callable
     seed: Optional[Callable] = None
     suffix: Optional[str] = None
+    held_out: bool = False
 
     @property
     def full_prompt(self):
@@ -380,6 +384,157 @@ def solve_document(project):
         'class BookDetailController', '/**\n * Shows the details of one book.\n */\nclass BookDetailController', 1))
 
 
+# ------------------------------------------------------------------ held out 1: controller with an argument
+
+def _view_html(url, params):
+    from django.test import Client
+    response = Client().get(url, {'_method': 'content', **params})
+    if response.status_code != 200:
+        return None
+    try:
+        return json.loads(response.content)['html']
+    except (ValueError, KeyError):
+        return response.content.decode()
+
+
+def check_author_books(project):
+    from library.models import Author, Book
+    js = _read(project, CTRL_DIR / 'author_books' / 'author_books.js')
+    match = re.search(r'''contentUrl\s*=\s*['"]([^'"]+)['"]''', js)
+    url = match.group(1) if match else None
+    # The client sends the tag's data attributes as jQuery names them (data-author-id -> authorId): as a
+    # placeholder %(authorId)s of contentUrl or as a GET parameter of the content request.
+    shown, detail = url is not None, None if url else 'no contentUrl'
+    for author in Author.objects.all() if url else ():
+        filled = re.sub(r'%\(authorId\)\w', str(author.pk), url)
+        if '%(' in filled:
+            shown, detail = False, f'contentUrl placeholder the tag does not fill: {url}'
+            break
+        html = _view_html(filled, {'authorId': author.pk})
+        own = list(Book.objects.filter(author=author).values_list('title', flat=True))
+        other = list(Book.objects.exclude(author=author).values_list('title', flat=True))
+        if html is None or '<li' not in html or not all(t in html for t in own) or any(t in html for t in other):
+            shown, detail = False, f'author {author.pk}: {(html or "no 200 response")[:200]}'
+            break
+    client_side = bool(re.search(r'''querySet\(\s*['"]Book['"]''', js)) and 'author' in js.split('querySet', 1)[-1]
+    return _results(
+        ('js', 'app.register' in js and url is not None, None),
+        ('organizer', 'controller/author_books/author_books.js' in _read(project, ORGANIZER), None),
+        ('lists the books of the given author', shown or client_side, None if shown or client_side else detail),
+    )
+
+
+def solve_author_books(project):
+    _manage(project, 'sdc_cc', '-a', LIB, '-c', 'author_books', '-m', '')
+    views = _read(project, VIEWS)
+    views = _replace_in_class(views, 'AuthorBooks', 'return render(request, self.template_name), {}',
+                              'from library.models import Book\n'
+                              '        books = Book.objects.filter(author_id=request.GET.get("authorId"))\n'
+                              '        return render(request, self.template_name, {"books": books}), {}')
+    (Path(project) / VIEWS).write_text(views)
+    (Path(project) / TEMPLATES / 'author_books.html').write_text(
+        '<ul>{% for book in books %}<li>{{ book.title }}</li>{% endfor %}</ul>\n')
+
+
+# ------------------------------------------------------------------ held out 2: change an existing model
+
+def _migrated():
+    from django.core.management import call_command
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+    executor = MigrationExecutor(connection)
+    pending = executor.migration_plan(executor.loader.graph.leaf_nodes())
+    try:
+        call_command('makemigrations', LIB, '--check', '--dry-run', verbosity=0)
+        changes = False
+    except SystemExit:
+        changes = True
+    return not pending and not changes, f'pending={len(pending)} changes={changes}'
+
+
+def check_book_year(project):
+    from library.models import Book
+    from sdc_core.sdc_extentions.models import resolve_form
+    field = next((f for f in Book._meta.fields if f.name == 'year'), None)
+    migrated, migration_detail = _migrated()
+    forms_ok, detail = False, None
+    try:
+        book = Book.objects.first()
+        base = {'title': 'Test', 'author': book.author_id}
+        results = {}
+        for name in ('create_form', 'edit_form'):
+            form = resolve_form(getattr(Book.SdcMeta, name))
+            results[name] = {year: form(data={**base, 'year': year}).is_valid()
+                             for year in (1449, 1450, 1965, 2100, 2101, '')}
+        expected = {1449: False, 1450: True, 1965: True, 2100: True, 2101: False, '': True}
+        forms_ok = all(r == expected for r in results.values())
+        detail = None if forms_ok else results
+    except Exception as e:  # noqa: BLE001 - any problem of the agent's code fails the check
+        detail = repr(e)
+    integer_types = ('IntegerField', 'PositiveIntegerField', 'SmallIntegerField', 'PositiveSmallIntegerField')
+    return _results(
+        ('integer field year', field is not None and field.get_internal_type() in integer_types, None),
+        ('optional', field is not None and field.null and field.blank, None),
+        ('existing books kept', sorted(Book.objects.values_list('title', flat=True)) == ['Dune', 'Emma', 'Ulysses'],
+         None),
+        ('forms accept 1450-2100 and no year', forms_ok, detail),
+        ('migrated', migrated, migration_detail),
+    )
+
+
+def solve_book_year(project):
+    models = _read(project, Path(LIB) / 'models.py')
+    models = models.replace('from django.db import models\n',
+                            'from django.core.validators import MaxValueValidator, MinValueValidator\n'
+                            'from django.db import models\n', 1)
+    models = _replace_in_class(models, 'Book', '    author = models.ForeignKey(Author, on_delete=models.CASCADE)\n',
+                               '    author = models.ForeignKey(Author, on_delete=models.CASCADE)\n'
+                               '    year = models.IntegerField(null=True, blank=True, '
+                               'validators=[MinValueValidator(1450), MaxValueValidator(2100)])\n')
+    (Path(project) / LIB / 'models.py').write_text(models)
+    _manage(project, 'makemigrations', LIB)
+    _manage(project, 'migrate')
+
+
+# ------------------------------------------------------------------ held out 3: permissions per action
+
+def _allowed(model, user, action):
+    """Whether SDC lets ``user`` do ``action``: is_authorised, and for save/delete a non-empty queryset."""
+    obj = model.objects.first()
+    query = {} if action == 'create' else {'pk': obj.pk}
+    if not model.is_authorised(user, action, query):
+        return False
+    return action == 'create' or model.get_queryset(user, action, query).filter(**query).exists()
+
+
+def check_staff_authors(project):
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import AnonymousUser
+    from library.models import Author, Book
+    user_model = get_user_model()
+    users = {'anonymous': AnonymousUser(), 'user': user_model(username='reader'),
+             'staff': user_model(username='editor', is_staff=True)}
+    actions = ('load', 'create', 'save', 'delete')
+    try:
+        author = {who: {a: _allowed(Author, user, a) for a in actions} for who, user in users.items()}
+        book = {who: {a: _allowed(Book, user, a) for a in actions} for who, user in users.items()}
+    except Exception as e:  # noqa: BLE001 - any problem of the agent's code fails the check
+        return _results(('permissions', False, repr(e)))
+    expected = {who: {a: a == 'load' or who == 'staff' for a in actions} for who in users}
+    book_open = all(all(v.values()) for v in book.values())
+    return _results(
+        ('Author: everyone loads, only staff changes', author == expected, None if author == expected else author),
+        ('Book unchanged', book_open, None if book_open else book),
+    )
+
+
+def solve_staff_authors(project):
+    models = _read(project, Path(LIB) / 'models.py')
+    models = _replace_in_class(models, 'Author', 'def is_authorised(cls, user, action, obj):\n        return True',
+                               "def is_authorised(cls, user, action, obj):\n        return action == 'load' or user.is_staff")
+    (Path(project) / LIB / 'models.py').write_text(models)
+
+
 TASKS = [
     Task('controller_list',
          'In the Django app `library`, add a new SDC controller with the tag `<book-list>` that shows the titles '
@@ -412,6 +567,21 @@ TASKS = [
          'app `library` are not documented. Document them the way SDC expects, so that SDC\'s own tooling reports '
          'nothing undocumented for the app `library`.',
          check_document, solve_document),
+    Task('author_books',
+         'In the app `library`, add an SDC controller `<author-books>` that lists the titles of the books of one '
+         'author (`<ul>` with one `<li>` per title). The author is given as an attribute of the tag: '
+         '`<author-books data-author-id="2"></author-books>` shows the books of the author with the primary key 2.',
+         check_author_books, solve_author_books, held_out=True),
+    Task('book_year',
+         'Books need an optional publication year: add an integer field `year` to the model `Book` of the app '
+         '`library`. Existing books keep working without a year. The SDC create and edit forms of `Book` must '
+         'reject years before 1450 and after 2100. Apply the database migration.',
+         check_book_year, solve_book_year, held_out=True),
+    Task('staff_authors',
+         'Change who may change `Author` records in the app `library`: everyone, including visitors who are not '
+         'logged in, may still load authors, but only staff users may create, edit or delete them. `Book` keeps '
+         'its current rules.',
+         check_staff_authors, solve_staff_authors, held_out=True),
 ]
 
 BY_ID = {task.id: task for task in TASKS}

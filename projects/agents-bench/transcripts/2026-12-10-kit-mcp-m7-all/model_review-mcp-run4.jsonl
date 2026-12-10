@@ -1,0 +1,14 @@
+{"turn": 1, "context": 23062, "tool": "mcp__sdc-dev__new_model", "input": "{\"app\": \"library\", \"name\": \"Review\", \"fields\": [\"book:fk:Book\", \"rating:int:1..5\", \"comment:text?\"], \"access\": \"none\"}", "at": 2.332, "result_chars": 8523, "duration_s": 2.189}
+{"turn": 2, "context": 26692, "text_chars": 0, "at": 7.707}
+{"turn": 2, "context": 26692, "tool": "mcp__sdc-dev__project_where", "input": "{\"names\": [\"Book\"], \"show_code\": true}", "at": 8.11, "result_chars": 1574, "duration_s": 0.572}
+{"turn": 3, "context": 27512, "text_chars": 0, "at": 10.564}
+{"turn": 3, "context": 27512, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-lt9dombp/library_site/library/forms.py\"}", "at": 11.033, "result_chars": 495, "duration_s": 0.013}
+{"turn": 4, "context": 27944, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-lt9dombp/library_site/library/forms.py\", \"old_string\": \"from library.models import Review\\nfrom django.forms.models import ModelForm\\n\\nfrom library.models import Author, Book\\n\", \"new_string\": \"from django.forms.models import ModelForm\\n\\nfr…", "at": 13.245, "result_chars": 165, "duration_s": 0.01}
+{"turn": 4, "context": 27944, "tool": "Read", "input": "{\"file_path\": \"/tmp/sdc-agent-bench-lt9dombp/library_site/library/models.py\", \"offset\": 48}", "at": 13.794, "result_chars": 1602, "duration_s": 0.008}
+{"turn": 5, "context": 29006, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-lt9dombp/library_site/library/models.py\", \"old_string\": \"class Review(models.Model, SdcModel):\\n    book\", \"new_string\": \"class Review(models.Model, SdcModel):\\n    \\\"\\\"\\\"A rating of one `Book` (1–5) with an optional comment. Like `Book`, any…", "at": 16.151, "result_chars": 100, "duration_s": 0.007}
+{"turn": 5, "context": 29006, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-lt9dombp/library_site/library/models.py\", \"old_string\": \"    def is_authorised(cls, user, action, obj):\\n        return False\", \"new_string\": \"    def is_authorised(cls, user, action, obj):\\n        return True\"}", "at": 17.252, "result_chars": 100, "duration_s": 0.009}
+{"turn": 5, "context": 29006, "tool": "mcp__sdc-dev__model_finish", "input": "{\"app\": \"library\", \"database\": \"default\"}", "at": 17.601, "result_chars": 2579, "duration_s": 2.113}
+{"turn": 6, "context": 30795, "text_chars": 72, "at": 20.575}
+{"turn": 6, "context": 30795, "tool": "mcp__sdc-dev__verify", "input": "{}", "at": 20.674, "result_chars": 1869, "duration_s": 3.048}
+{"turn": 7, "context": 31634, "text_chars": 0, "at": 29.545}
+{"turn": 7, "context": 31634, "text_chars": 1454, "at": 29.547}

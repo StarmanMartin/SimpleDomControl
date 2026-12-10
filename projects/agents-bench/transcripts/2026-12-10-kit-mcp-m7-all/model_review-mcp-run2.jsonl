@@ -1,0 +1,7 @@
+{"turn": 1, "context": 23062, "tool": "mcp__sdc-dev__new_model", "input": "{\"app\": \"library\", \"name\": \"Review\", \"fields\": [\"book:fk:Book\", \"rating:int:1..5\", \"comment:text?\"], \"access\": \"authenticated\"}", "at": 3.062, "result_chars": 8541, "duration_s": 1.963}
+{"turn": 2, "context": 26704, "text_chars": 0, "at": 7.701}
+{"turn": 2, "context": 26704, "tool": "Edit", "input": "{\"replace_all\": false, \"file_path\": \"/tmp/sdc-agent-bench-xfvq36tp/library_site/library/models.py\", \"old_string\": \"class Review(models.Model, SdcModel):\\n\", \"new_string\": \"class Review(models.Model, SdcModel):\\n    \\\"\\\"\\\"A rating of one `Book` (1–5) with an optional comment. Logged-in users may list…", "at": 9.059, "result_chars": 100, "duration_s": 0.019}
+{"turn": 2, "context": 26704, "tool": "mcp__sdc-dev__model_finish", "input": "{\"app\": \"library\", \"database\": \"default\"}", "at": 9.36, "result_chars": 2579, "duration_s": 2.038}
+{"turn": 3, "context": 28402, "tool": "mcp__sdc-dev__verify", "input": "{}", "at": 12.402, "result_chars": 1869, "duration_s": 2.965}
+{"turn": 4, "context": 29221, "text_chars": 0, "at": 21.587}
+{"turn": 4, "context": 29221, "text_chars": 1328, "at": 21.589}

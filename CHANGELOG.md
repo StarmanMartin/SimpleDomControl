@@ -14,6 +14,19 @@ The server and the client are released with the same version number.
   `is_authorised` rule, so a simple model needs no hand edits before `makemigrations`. The agent kit documents
   both options.
 
+### Changed
+- Agent benchmark (`scripts/agent_bench`, development only): `run --condition kit,mcp` runs several conditions
+  alternately (per run and task, in alternating order) and defaults to 5 runs per task. Every result line records
+  the Claude Code version and the models used. With `--transcripts` it records the time of every tool call and
+  `metrics`: model calls, start context, `ToolSearch` calls, MCP tool calls, `manage.py` commands in the shell,
+  failed tool calls and the seconds spent in MCP tools. `summarize` reports these metrics per condition (computed
+  from the transcripts for older results) and the differences to `--reference` with a bootstrap 95 % interval;
+  `analyze` groups by task and condition.
+- Agent benchmark: three held-out tasks (`author_books`: a controller with a tag argument, `book_year`: a new
+  field with a range on an existing model, `staff_authors`: permissions per action), not used to tune the agent
+  kit or the MCP server. `run` and `selftest` take `--set design|held-out|all` (`run` default: design), and
+  `summarize` reports the differences for the design tasks, the held-out tasks and all tasks separately.
+
 ## 0.171.2
 
 ### Added
