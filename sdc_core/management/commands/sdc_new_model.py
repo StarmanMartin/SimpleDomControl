@@ -3,6 +3,7 @@ import sys
 from django.core.management.base import BaseCommand, CommandError
 from django.apps import apps
 from sdc_core.management.commands.init_add.add_model_manager import AddModelManager
+from sdc_core.management.commands.init_add.model_fields import ACCESS, parse_fields
 
 from sdc_core.management.commands.init_add import options, settings_manager
 from sdc_core.management.commands.sdc_update_links import make_model_link
@@ -21,6 +22,11 @@ class Command(BaseCommand):
         all_apps = self.sdc_settings.get_apps()
         parser.add_argument('-m', '--model_name', type=str, help='The name of the new django model class')
         parser.add_argument('-a', '--app_name', type=str, help='The name of the django app: [%s]' % ', '.join(all_apps))
+        parser.add_argument('-f', '--field', action='append', default=[], metavar='NAME:TYPE[?][:ARG]',
+                            help='a model field, repeatable: e.g. book:fk:Book, rating:int:1..5, comment:text? '
+                                 '(types: char, text, int, float, bool, date, datetime, email, fk; ? = optional)')
+        parser.add_argument('--access', choices=tuple(ACCESS), default='none',
+                            help='who is_authorised allows: none (default), authenticated or all')
 
     def handle(self, *args, **ops):
 
@@ -46,7 +52,8 @@ class Command(BaseCommand):
         if len(model_name) == 0:
             raise CommandError("The model name must not be empty", 1)
 
-        add_sdc_core = AddModelManager(app_name, model_name)
+        fields = parse_fields(ops.get('field'))
+        add_sdc_core = AddModelManager(app_name, model_name, fields, ops.get('access') or 'none')
 
 
         add_sdc_core.add_model()

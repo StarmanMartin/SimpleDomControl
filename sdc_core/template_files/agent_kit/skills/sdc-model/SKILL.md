@@ -9,7 +9,8 @@ An SdcModel is a Django model plus the `SdcModel` mixin. The same rules serve th
 REST API (`sdc_api/`) and MCP (`sdc_mcp/`).
 
 ```
-python manage.py sdc_agent new-model <app> Review       # model, form, list/detail templates
+python manage.py sdc_agent new-model <app> Review --field book:fk:Book --field rating:int:1..5 --field 'comment:text?' --access authenticated
+                                                        # model with fields, form, list/detail templates
 python manage.py sdc_agent where Review --show          # files and code of an existing model
 python manage.py makemigrations && python manage.py migrate
 ```
@@ -46,7 +47,13 @@ class Review(models.Model, SdcModel):
         return cls.objects.all()                    # rows this user may reach for this action
 ```
 
-- **`sdc_agent new-model` writes `is_authorised` returning `False`**: nothing is allowed until you change it.
+- **`sdc_agent new-model` writes `is_authorised` returning `False`** unless you pass `--access authenticated` or
+  `--access all`: nothing is allowed until you change it. `--access all` also lets anonymous users create, edit
+  and delete every row; use it only for public data.
+- `--field name:type[?][:arg]` (repeatable) writes the model fields: types `char[:max_length]`, `text`,
+  `int[:min..max]`, `float[:min..max]`, `bool`, `date`, `datetime`, `email`, `fk:<Model>`. A trailing `?`
+  (quote it in the shell) makes a field optional. Ranges become `MinValueValidator`/`MaxValueValidator`, which
+  the generated forms enforce.
 - Forms are plain Django `ModelForm`s in `<app>/forms.py`; validation (validators on the model, `clean_<field>`)
   applies everywhere the model is saved. More named forms: any other `SdcMeta` attribute with a form path
   (`short_form = "…"`), used with `form_name`.
