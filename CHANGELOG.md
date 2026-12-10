@@ -7,6 +7,13 @@ The server and the client are released with the same version number.
 
 ## Unreleased
 
+### Added
+- `sdc_new_model --field NAME:TYPE[?][:ARG]` (repeatable) and `--access none|authenticated|all`, also on
+  `sdc_agent new-model`: the generator writes the model fields (`char`, `text`, `int`/`float` with a `min..max`
+  range as validators, `bool`, `date`, `datetime`, `email`, `fk:<Model>`; `?` = optional) and the
+  `is_authorised` rule, so a simple model needs no hand edits before `makemigrations`. The agent kit documents
+  both options.
+
 ### Changed
 - Agent benchmark (`scripts/agent_bench`, development only): `run --condition kit,mcp` runs several conditions
   alternately (per run and task, in alternating order) and defaults to 5 runs per task. Every result line records

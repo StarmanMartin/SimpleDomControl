@@ -22,7 +22,7 @@ python manage.py sdc_agent overview                  # apps, controllers, models
 python manage.py sdc_agent where <tag|Model>... [--show]  # their files; --show prints the code
 python manage.py sdc_agent check                     # problems + fixes; run after every change
 python manage.py sdc_agent new-controller <app> <snake_name>   # prints the new code
-python manage.py sdc_agent new-model <app> <ModelName>         # prints the new code
+python manage.py sdc_agent new-model <app> <ModelName> --field title:char --access authenticated  # prints the new code
 python manage.py sdc_agent test [--js] [label]       # summary only; full log in .sdc_agent/logs/
 python manage.py sdc_agent build                     # asset build (needs node_modules)
 ```

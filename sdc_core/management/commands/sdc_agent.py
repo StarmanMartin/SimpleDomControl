@@ -41,6 +41,10 @@ class Command(BaseCommand):
         p = sub.add_parser('new-model', help='create an SdcModel with forms and templates')
         p.add_argument('app')
         p.add_argument('name', help='CamelCase class name')
+        p.add_argument('--field', action='append', default=[], metavar='NAME:TYPE[?][:ARG]',
+                       help='model field, repeatable: book:fk:Book, rating:int:1..5, comment:text? (? = optional)')
+        p.add_argument('--access', choices=('none', 'authenticated', 'all'), default='none',
+                       help='who is_authorised allows (default none)')
         p = sub.add_parser('test', help='run the tests and print only a summary (full log in .sdc_agent/logs)')
         p.add_argument('--js', action='store_true', help='Jest tests (yarn/npm run sdc_test) instead of Django')
         p.add_argument('--all', action='store_true', help='Django and Jest tests')
@@ -210,12 +214,17 @@ class Command(BaseCommand):
         from django.conf import settings
         root = str(settings.BASE_DIR)
         before = self._files(root)
-        call_command('sdc_new_model', app_name=opts['app'], model_name=opts['name'], stdout=open(os.devnull, 'w'))
+        call_command('sdc_new_model', app_name=opts['app'], model_name=opts['name'], field=opts['field'],
+                     access=opts['access'], stdout=open(os.devnull, 'w'))
+        fields = (f'the fields are generated; review them in {opts["app"]}/models.py' if opts['field'] else
+                  f'add the fields to class {opts["name"]} in {opts["app"]}/models.py')
+        access = ('is_authorised allows ' + opts['access'] + '; narrow get_queryset if needed'
+                  if opts['access'] != 'none' else 'adapt is_authorised / get_queryset (who may load, create, save, '
+                                                   'delete; generated: nobody)')
         self._report_changes(root, before, [
-            f'add the fields to class {opts["name"]} in {opts["app"]}/models.py and adapt is_authorised / '
-            f'get_queryset (who may load, create, save, delete)',
+            f'{fields}; {access}',
             'python manage.py makemigrations && python manage.py migrate',
-            f'forms: {opts["app"]}/forms.py (SdcMeta.create_form / edit_form)',
+            f'forms: {opts["app"]}/forms.py (SdcMeta.create_form / edit_form; field validators apply to them)',
         ])
         self._show_generated(root, opts['name'])
 
