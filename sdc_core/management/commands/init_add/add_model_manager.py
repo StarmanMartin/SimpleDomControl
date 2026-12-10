@@ -4,7 +4,7 @@ import re
 from sdc_core.management.commands.init_add.utils import copy
 
 from sdc_core.management.commands.init_add import options
-from sdc_core.management.commands.init_add.model_fields import ACCESS, VALIDATOR_IMPORT
+from sdc_core.management.commands.init_add.model_fields import ACCESS, VALIDATOR_IMPORTS
 
 
 class AddModelManager():
@@ -51,7 +51,11 @@ class AddModelManager():
 
         self._check_if_sdcmodel_imported(model_path)
         if any(field.needs_validators for field in self.fields):
-            self._add_import(model_path, 'MinValueValidator', VALIDATOR_IMPORT)
+            with open(model_path, 'rt') as fin:
+                missing = [name for name, _ in VALIDATOR_IMPORTS if not self._imports(fin.read(), name)]
+            if missing:  # one line for both names: from django.core.validators import MaxValueValidator, MinValueValidator
+                line = f'from django.core.validators import {", ".join(sorted(missing))}'
+                self._add_imports(model_path, [(name, line) for name in missing[:1]])
         f = open(model_path, 'a')
 
         search_form_def = "\n".join([]).format(options.SEP, self.app_name, self.model_name)
@@ -108,19 +112,22 @@ class AddModelManager():
     )
 
     @staticmethod
-    def _add_import(file_path, name, line):
+    def _imports(data, name):
+        return re.search(rf'^\s*from\s+\S+\s+import\s+.*\b{name}\b', data, re.M) is not None
+
+    @staticmethod
+    def _add_imports(file_path, imports):
+        """Adds each `(name, import line)` that models.py does not import yet, after any `from __future__` import."""
         with open(file_path, 'rt') as fin:
             data = fin.read()
-        if not re.search(rf'^\s*from\s+\S+\s+import\s+.*\b{name}\b', data, re.M):
+        missing = [line for name, line in imports if not AddModelManager._imports(data, name)]
+        if missing:
+            future = list(re.finditer(r'^from\s+__future__\s+import\s+.*\n?', data, re.M))
+            at = future[-1].end() if future else 0
+            head = data[:at] if not at or data[:at].endswith('\n') else data[:at] + '\n'
             with open(file_path, 'w') as modified:
-                modified.write(line + '\n' + data)
+                modified.write(head + '\n'.join(missing) + '\n' + data[at:])
 
     def _check_if_sdcmodel_imported(self, file_path):
         """Adds each import the generated model needs that models.py does not have yet (one line per name)."""
-        with open(file_path, 'rt') as fin:
-            data = fin.read()
-        missing = [line for name, line in self.MODEL_IMPORTS
-                   if not re.search(rf'^\s*from\s+\S+\s+import\s+.*\b{name}\b', data, re.M)]
-        if missing:
-            with open(file_path, 'w') as modified:
-                modified.write('\n'.join(missing) + '\n' + data)
+        self._add_imports(file_path, self.MODEL_IMPORTS)

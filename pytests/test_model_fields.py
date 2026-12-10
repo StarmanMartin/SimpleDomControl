@@ -24,10 +24,18 @@ def test_field_code(spec, code):
 @pytest.mark.parametrize('spec', [
     'title', 'Title:char', 'class:char', 'id:int', 'x:huge', 'book:fk', 'book:fk:book', 'n:int:1-5',
     'n:int:..', 'n:int:1.5..2', 't:char:big', 'd:date:2020', 'b:bool:1',
+    'n:int:01..5', 't:char:080', 't:char:0', 'n:int:5..1', 'render:char', 'save:int', 'scope:text', 'a__b:int', 'a_:int',
 ])
 def test_invalid_fields_are_rejected(spec):
     with pytest.raises(CommandError, match='name:type'):
         parse_field(spec)
+
+
+def test_fks_to_one_model_get_related_names():
+    author, editor, shelf = parse_fields(['author:fk:auth.User', 'editor:fk?:User', 'shelf:fk:Shelf'])
+    assert author.code() == 'author = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="%(class)s_author_set")'
+    assert editor.code().startswith('editor = models.ForeignKey("User", on_delete=models.CASCADE, related_name="%(class)s_editor_set",')
+    assert shelf.code() == 'shelf = models.ForeignKey("Shelf", on_delete=models.CASCADE)'
 
 
 def test_duplicate_names_are_rejected():
