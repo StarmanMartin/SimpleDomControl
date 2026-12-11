@@ -64,6 +64,13 @@ class Calls(SDCView):
             await send_progress(channel, {'step': step})
         return 'done'
 
+    def reused_progress(self, channel, **kwargs):
+        state = {'step': 0}
+        for step in range(3):
+            state['step'] = step
+            send_progress(channel, state)
+        return 'done'
+
     def wrong_channel(self, channel, **kwargs):
         send_progress(object(), 1)
 
@@ -210,6 +217,10 @@ def test_http_progress_is_sent_with_the_result(function):
     response = _http_response(function)
     assert response['_return_data'] == 'done'
     assert response['_sdc_progress'] == [{'step': 0}, {'step': 1}, {'step': 2}]
+
+
+def test_http_progress_keeps_the_value_at_the_time_of_the_call():
+    assert _http_response('reused_progress')['_sdc_progress'] == [{'step': 0}, {'step': 1}, {'step': 2}]
 
 
 def test_http_without_progress_has_no_progress_key():

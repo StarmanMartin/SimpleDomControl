@@ -139,7 +139,8 @@ def send_progress(channel, data):
     if isinstance(channel, HttpRequest):
         if not hasattr(channel, '_sdc_progress'):
             channel._sdc_progress = []
-        channel._sdc_progress.append(data)
+        # Serialize now, like over the WebSocket: a value changed after this call must not change the sent one.
+        channel._sdc_progress.append(json.loads(json.dumps(data, cls=DjangoJSONEncoder)))
         return _done() if in_loop else None
     call = current_call.get()
     if call is None or call[0] is not channel:
