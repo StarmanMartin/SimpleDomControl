@@ -5,6 +5,23 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
+## Unreleased
+
+### Fixed
+- Server calls over the WebSocket (`SDCConsumer`) run as one task each: a long call no longer blocks the later
+  calls of the same page, and calls still running are cancelled when the socket closes.
+- Sync server methods get their own worker thread per call. Before, all sync server calls of the process shared
+  one thread, so a slow call on one page delayed server calls on every other page.
+- Generator server methods: the first `yield` is the result, the rest runs after it was sent, in a worker thread
+  (ORM access works; before, it ran on the event loop and failed with `SynchronousOnlyOperation`). Over HTTP the
+  first value is returned too (before, the response failed to serialize); the rest runs before the response is
+  sent. `async def` generators work on both transports. Errors after the result are logged.
+
+### Changed
+- Agent kit (`sdc-controller` skill): documents how a long server call can push progress over the WebSocket
+  (`channel.state_sdc_event` + `on(event, this)`), that `serverCall` has no timeout, and how a generator method
+  answers early. Planned: `projects/server-calls.plan.md`.
+
 ## 0.172.0
 
 ### Added
