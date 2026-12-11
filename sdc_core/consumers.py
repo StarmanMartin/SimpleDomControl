@@ -31,7 +31,7 @@ import json
 
 from sdc_core.sdc_extentions.models import SdcModel, SDCSerializer, all_models, sanitize_filter_query, resolve_form, \
     make_form
-from sdc_core.sdc_extentions.response import sdc_link_factory, sdc_link_obj_factory
+from sdc_core.sdc_extentions.response import sdc_link_factory, sdc_link_obj_factory, current_call
 from sdc_core.sdc_extentions.import_manager import import_function
 from sdc_core.sdc_extentions.search import handle_search_form
 from sdc_core.sdc_extentions.views import SdcAccessMixin, is_valid_server_call
@@ -174,6 +174,7 @@ class SDCConsumer(AsyncWebsocketConsumer):
                         raise PermissionDenied()
                 method = getattr(controller(), func_name)
                 kwargs = json_data.get('args', {})
+                current_call.set((self, json_data['id']))  # for send_progress; the task has its own context
 
                 logger.info(f"SDC call Socket received: {json_data['app']}.{controller_name}.{json_data['function']}")
                 if asyncio.iscoroutinefunction(method):

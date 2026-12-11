@@ -18,6 +18,7 @@ from django.test import RequestFactory  # noqa: E402
 
 from sdc_core import consumers  # noqa: E402
 from sdc_core.consumers import SDCConsumer  # noqa: E402
+from sdc_core.sdc_extentions.response import send_progress  # noqa: E402
 from sdc_core.sdc_extentions.views import SDCView  # noqa: E402
 
 STATE = {}
@@ -52,6 +53,19 @@ class Calls(SDCView):
 
     def gen_error(self, channel, **kwargs):
         yield {'is_error': True, 'msg': 'nope'}
+
+    def progress(self, channel, **kwargs):
+        for step in range(3):
+            send_progress(channel, {'step': step})
+        return 'done'
+
+    async def async_progress(self, channel, **kwargs):
+        for step in range(3):
+            await send_progress(channel, {'step': step})
+        return 'done'
+
+    def wrong_channel(self, channel, **kwargs):
+        send_progress(object(), 1)
 
 
 @pytest.fixture(autouse=True)
@@ -152,13 +166,55 @@ def test_generator_can_reject():
     assert replies[1]['is_error'] and replies[1]['msg'] == 'nope'
 
 
+def _messages(call):
+    """All messages of one call, up to and including its result."""
+    async def run():
+        communicator = await _socket()
+        await communicator.send_json_to(call)
+        messages = []
+        while not messages or messages[-1]['type'] == 'sdc_progress':
+            messages.append(await communicator.receive_json_from(timeout=5))
+        await communicator.disconnect()
+        return messages
+
+    return async_to_sync(run)()
+
+
+@pytest.mark.parametrize('function', ['progress', 'async_progress'])
+def test_progress_is_sent_before_the_result(function):
+    messages = _messages(_call(7, function))
+    assert [(m['type'], m['id'], m['data']) for m in messages] == [
+        ('sdc_progress', 7, {'step': 0}), ('sdc_progress', 7, {'step': 1}), ('sdc_progress', 7, {'step': 2}),
+        ('sdc_recall', 7, 'done')]
+
+
+def test_progress_needs_the_channel_of_the_call():
+    messages = _messages(_call(1, 'wrong_channel'))
+    assert len(messages) == 1 and messages[0]['is_error']
+
+
 # ------------------------------------------------------------------ HTTP fallback
-def _http(function):
+def _http_response(function):
     request = RequestFactory().post('/sdc_view/main_test/calls', {
         '_method': 'sdc_server_call', '_sdc_func_name': function, 'data': json.dumps({})})
     request.user = SimpleNamespace(pk=1, is_authenticated=True)
-    response = Calls.as_view()(request)
-    return json.loads(response.content)['_return_data']
+    return json.loads(Calls.as_view()(request).content)
+
+
+def _http(function):
+    return _http_response(function)['_return_data']
+
+
+@pytest.mark.parametrize('function', ['progress', 'async_progress'])
+def test_http_progress_is_sent_with_the_result(function):
+    response = _http_response(function)
+    assert response['_return_data'] == 'done'
+    assert response['_sdc_progress'] == [{'step': 0}, {'step': 1}, {'step': 2}]
+
+
+def test_http_without_progress_has_no_progress_key():
+    STATE['event'] = threading.Event()
+    assert '_sdc_progress' not in _http_response('release')
 
 
 def test_http_generator(django_test_db):

@@ -7,6 +7,12 @@ The server and the client are released with the same version number.
 
 ## Unreleased
 
+### Added
+- `send_progress(channel, data)` in `sdc_core.sdc_extentions.response`: a server method reports progress to the
+  client's `serverCall(name, args, {onProgress})` (new WebSocket message `{"type": "sdc_progress", "id", "data"}`;
+  over HTTP collected and sent with the result as `_sdc_progress`). `await` it in `async def` methods. The client
+  also gets a `timeout` option. Server and client must be updated together (sdc_client of the same version).
+
 ### Fixed
 - Server calls over the WebSocket (`SDCConsumer`) run as one task each: a long call no longer blocks the later
   calls of the same page, and calls still running are cancelled when the socket closes.
