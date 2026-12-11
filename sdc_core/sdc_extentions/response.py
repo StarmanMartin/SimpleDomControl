@@ -1,11 +1,18 @@
+import asyncio
+import contextvars
 import json
+
+from asgiref.sync import async_to_sync
 from django.urls import reverse
 
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.template.loader import render_to_string
 from django.core.serializers.json import DjangoJSONEncoder
 
 NEXT = 'next_controller'
+
+# ``(consumer, call id)`` of the WebSocket server call running in this context; set by ``SDCConsumer``.
+current_call = contextvars.ContextVar('sdc_current_call', default=None)
 
 
 def sdc_link_factory(controller: str = None, link_data: dict = None, add_sdc_index: bool = True) -> str:
@@ -110,3 +117,41 @@ def send_error(template_name: str = None, context: dict = None, request=None, st
 
 def send_controller(controller_name: str):
     return HttpResponse('<%s></%s>' % (controller_name, controller_name), content_type="text/html")
+
+
+def send_progress(channel, data):
+    """
+    Sends a progress value of the running server call to the client's ``onProgress`` callback
+    (``this.serverCall(name, args, {onProgress})``).
+
+    Over the WebSocket the value is sent at once. Over HTTP it is collected and sent with the result; the
+    client replays it before the promise resolves. In an ``async def`` method ``await`` the call; in a sync
+    method call it plainly.
+
+    :param channel: the ``channel`` argument of the server method
+    :param data: a JSON-serializable value
+    """
+    try:
+        asyncio.get_running_loop()
+        in_loop = True
+    except RuntimeError:
+        in_loop = False
+    if isinstance(channel, HttpRequest):
+        if not hasattr(channel, '_sdc_progress'):
+            channel._sdc_progress = []
+        # Serialize now, like over the WebSocket: a value changed after this call must not change the sent one.
+        channel._sdc_progress.append(json.loads(json.dumps(data, cls=DjangoJSONEncoder)))
+        return _done() if in_loop else None
+    call = current_call.get()
+    if call is None or call[0] is not channel:
+        raise RuntimeError('send_progress needs the channel of the running server call')
+    consumer, call_id = call
+    text = json.dumps({'type': 'sdc_progress', 'id': call_id, 'data': data, 'is_error': False},
+                      cls=DjangoJSONEncoder)
+    if in_loop:
+        return consumer.send(text_data=text)
+    async_to_sync(consumer.send)(text_data=text)
+
+
+async def _done():
+    return None

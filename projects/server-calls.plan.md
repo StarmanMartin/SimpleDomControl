@@ -66,7 +66,16 @@ delays model actions of all users — check under load before changing it.
 
 **Exit:** tests pass; no change to the client.
 
-### M2 — Progress and timeout (protocol change, server and client in lockstep)
+### M2 — Progress and timeout (protocol change, server and client in lockstep) — **done**
+
+Status: `send_progress` in `sdc_core/sdc_extentions/response.py` with the context var `current_call` (set per call
+task in `SDCConsumer._run_call`); `_sdc_progress` in `SDCView.dispatch`. Client: `callServer(..., options)` /
+`AbstractSDC.serverCall(name, args, options)`; open requests are objects `{resolve, reject, onProgress, timer}`.
+Tests: `pytests/test_server_calls.py` (16), client `test/sdc_server_call.ai.test.js` (+7). Differs from the plan:
+in an `async def` method `send_progress` must be awaited (one function, returns an awaitable when called on the
+event loop); an HTTP timeout also rejects with `{timeout: true}` and shows no error message. Not tested end to end
+with the real client in a browser (`yarn sdc_test` needs the released sdc_client).
+
 
 - WP2.1 Server: `send_progress` (D1), `sdc_progress` messages (D2), `_sdc_progress` over HTTP (D3).
 - WP2.2 Client: `serverCall(name, args, {onProgress, timeout})` (D4) in `AbstractSDC.serverCall` and

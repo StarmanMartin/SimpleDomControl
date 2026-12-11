@@ -11,7 +11,7 @@ implementation differs from the text. Small fixes go to `ISSUES.md` (workspace r
 |---|---|---|---|
 | API tokens with privileges and MCP endpoint | [mcp.plan.md](mcp.plan.md) | M1–M5 done; M6 open (optional) | 0.163.0 |
 | Fewer tokens for AI agents (scripts, skills, benchmark) | [agents.plan.md](agents.plan.md), [agents.architecture.md](agents.architecture.md) | M0–M5 done (kit: −63 % input tokens, −50 % cost at 18/18); WP4.3 open | 0.164.0 |
-| Server calls: progress, timeout, cancel | [server-calls.plan.md](server-calls.plan.md) | M1 done; M2–M4 open | unreleased |
+| Server calls: progress, timeout, cancel | [server-calls.plan.md](server-calls.plan.md) | M1–M2 done; M3–M4 open | unreleased |
 
 ## Next steps (in order)
 
@@ -32,8 +32,8 @@ implementation differs from the text. Small fixes go to `ISSUES.md` (workspace r
    `api_tokens.authenticate` and the refresh flow of `sdc_api/login/`; `jwt_utils.py` stays for the e-mail links of
    `sdc_user` (or moves there). See mcp.plan.md, WP2.6.
 5. **Server calls: progress and timeout** ([plan](server-calls.plan.md)) — M1 done (generator methods, one
-   task and one sync thread per call; patch release); M2 adds `send_progress` and `serverCall(name, args, {onProgress,
-   timeout})` (protocol change, server and client in lockstep); M3 updates the agent kit and the MCP's
+   task and one sync thread per call); M2 done (`send_progress`, `serverCall(name, args, {onProgress,
+   timeout})`; server and client in lockstep); M3 updates the agent kit and the MCP's
    `call_server_method`.
 
 ## Later (not planned in detail)

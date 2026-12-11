@@ -168,6 +168,10 @@ class SDCView(View):
                 res = _generator_result(res)
             if isinstance(res, HttpResponse):
                 return res
+            progress = getattr(request, '_sdc_progress', None)
+            if progress:
+                # Collected by send_progress; the client replays them to onProgress before resolving.
+                return send_success(_return_data=res, _sdc_progress=progress)
             return send_success(_return_data=res)
         result = super().dispatch(request, *args, **kwargs)
         if is_content:
