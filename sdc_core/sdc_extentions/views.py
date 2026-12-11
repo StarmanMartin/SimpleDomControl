@@ -1,5 +1,6 @@
 import asyncio
 import inspect
+import logging
 
 from asgiref.sync import async_to_sync
 import json
@@ -14,6 +15,8 @@ from django.views import View
 from functools import wraps
 from sdc_core.sdc_extentions.response import send_redirect, send_success
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 # Methods a client must never be able to invoke through an `sdc_server_call`
 # dispatch, on top of the blanket rule that private/dunder names are rejected.
@@ -161,6 +164,8 @@ class SDCView(View):
                     return await res
 
                 res = async_to_sync(wait_for_result)()
+            elif inspect.isgenerator(res) or inspect.isasyncgen(res):
+                res = _generator_result(res)
             if isinstance(res, HttpResponse):
                 return res
             return send_success(_return_data=res)
@@ -168,6 +173,33 @@ class SDCView(View):
         if is_content:
             return _content_response(result)
         return result
+
+
+def _generator_result(generator):
+    """
+    Generator server methods over HTTP: the first value is the result. The rest runs before the response is
+    sent (over the WebSocket it runs after); its values are discarded and its errors only logged, like there.
+
+    :meta private:
+    """
+    if inspect.isasyncgen(generator):
+        async def run():
+            first = await anext(generator, None)
+            try:
+                async for _ in generator:
+                    pass
+            except Exception:
+                logger.exception('Server call generator failed after its result')
+            return first
+
+        return async_to_sync(run)()
+    first = next(generator, None)
+    try:
+        for _ in generator:
+            pass
+    except Exception:
+        logger.exception('Server call generator failed after its result')
+    return first
 
 
 def _content_response(result):

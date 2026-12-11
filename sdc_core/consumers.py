@@ -7,7 +7,7 @@ import re
 import socket
 import time
 import uuid
-import types
+import inspect
 import traceback
 from urllib.parse import urlsplit
 
@@ -26,7 +26,7 @@ from django.contrib.auth import get_user_model
 from channels.generic.websocket import WebsocketConsumer, AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 
-from asgiref.sync import async_to_sync, sync_to_async
+from asgiref.sync import async_to_sync, sync_to_async, ThreadSensitiveContext
 import json
 
 from sdc_core.sdc_extentions.models import SdcModel, SDCSerializer, all_models, sanitize_filter_query, resolve_form, \
@@ -92,8 +92,12 @@ class SDCConsumer(AsyncWebsocketConsumer):
         await self.accept()
         self.group_list = []
         self.queryset = None
+        self._calls = set()
 
     async def websocket_disconnect(self, close_code):
+        # Sync methods already running in a worker thread cannot be stopped; they finish without sending.
+        for task in list(getattr(self, '_calls', ())):
+            task.cancel()
         for group in self.group_list:
             await self.channel_layer.group_discard(
                 group,
@@ -140,6 +144,18 @@ class SDCConsumer(AsyncWebsocketConsumer):
         return ''.join(x.title() for x in components)
 
     async def receive(self, text_data=None, bytes_data=None):
+        # Every call runs as its own task: a long call does not block later calls of the same socket.
+        task = asyncio.create_task(self._handle_call(text_data))
+        self._calls.add(task)
+        task.add_done_callback(self._calls.discard)
+
+    async def _handle_call(self, text_data):
+        # Own thread per call for sync methods: without the context, every thread-sensitive sync call of the
+        # process (sync server methods, SDCModelConsumer) shares a single thread and waits for the others.
+        async with ThreadSensitiveContext():
+            await self._run_call(text_data)
+
+    async def _run_call(self, text_data):
         json_data = {}
         try:
             json_data = json.loads(text_data)
@@ -157,31 +173,38 @@ class SDCConsumer(AsyncWebsocketConsumer):
                     if not await c_instance.async_check_requirements(self.scope['user']):
                         raise PermissionDenied()
                 method = getattr(controller(), func_name)
+                kwargs = json_data.get('args', {})
 
                 logger.info(f"SDC call Socket received: {json_data['app']}.{controller_name}.{json_data['function']}")
                 if asyncio.iscoroutinefunction(method):
-                    return_vals = await method(self, **json_data.get('args', {}))
+                    return_vals = await method(self, **kwargs)
+                elif inspect.isasyncgenfunction(method):
+                    return_vals = method(self, **kwargs)
                 else:
                     # Sync methods run in a worker thread, so they may use the Django ORM.
-                    return_vals = await sync_to_async(method)(self, **json_data.get('args', {}))
+                    return_vals = await database_sync_to_async(method)(self, **kwargs)
 
-                return_vals_generator = []
-                if isinstance(return_vals, types.GeneratorType):
-                    return_vals_generator = return_vals
-                    return_vals = next(return_vals, None)
+                # Generator methods: the first value is the result, the rest runs after it was sent.
+                rest = None
+                if inspect.isgenerator(return_vals):
+                    rest = return_vals
+                    return_vals = await database_sync_to_async(next)(rest, None)
+                elif inspect.isasyncgen(return_vals):
+                    rest = return_vals
+                    return_vals = await anext(rest, None)
 
                 # {'is_error': True, 'msg': ..., 'header': ...} rejects the serverCall promise.
                 if isinstance(return_vals, dict) and return_vals.get('is_error'):
                     await self.state_error(return_vals, json_data['id'])
-                    return
-
-                await self.send(text_data=json.dumps({
-                    'id': json_data['id'],
-                    'type': 'sdc_recall',
-                    'data': return_vals,
-                    'is_error': False
-                }, cls=DjangoJSONEncoder))
-                for x in return_vals_generator: pass
+                else:
+                    await self.send(text_data=json.dumps({
+                        'id': json_data['id'],
+                        'type': 'sdc_recall',
+                        'data': return_vals,
+                        'is_error': False
+                    }, cls=DjangoJSONEncoder))
+                if rest is not None:
+                    await finish_generator(rest)
             else:
                 raise ValueError("event must be sdc_call")
 
@@ -201,6 +224,28 @@ class SDCConsumer(AsyncWebsocketConsumer):
                 'msg': e_text,
                 'header': _f('Upps!!')
             }, json_data.get('id'))
+
+
+async def finish_generator(rest):
+    """
+    Runs the rest of a generator server method after its first value was sent. Sync generators run in a worker
+    thread (they may use the ORM), values are discarded, errors are logged.
+
+    :meta private:
+    """
+    try:
+        if inspect.isasyncgen(rest):
+            async for _ in rest:
+                pass
+        else:
+            await database_sync_to_async(_exhaust)(rest)
+    except Exception:
+        logger.exception('Server call generator failed after its result was sent')
+
+
+def _exhaust(generator):
+    for _ in generator:
+        pass
 
 
 class SDCModelConsumer(WebsocketConsumer):
