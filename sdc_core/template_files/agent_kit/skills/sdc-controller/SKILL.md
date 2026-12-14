@@ -100,7 +100,8 @@ app.register(BookListController);
 - Long server calls: the method reports progress with `send_progress(channel, data)`
   (`from sdc_core.sdc_extentions.response import send_progress`; `await` it in `async def`); the client gets it
   with `this.serverCall(name, args, {onProgress: (data) => …, timeout: ms})` (timeout rejects with
-  `{timeout: true}`). To answer early and keep working, `yield` the result; the rest runs after it was sent.
+  `{timeout: true}`). A generator method answers with its first `yield`; over the WebSocket the rest runs after
+  that answer, over HTTP before it.
 - Messages: `trigger('pushMsg', header, text)`, `trigger('pushErrorMsg', header, text)`.
 - Lifecycle: `constructor → onInit(args) → onLoad(html) → children → willShow() → onRefresh()`, later `onRemove()`.
 
