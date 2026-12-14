@@ -30,6 +30,10 @@ The server and the client are released with the same version number.
   sent. `async def` generators work on both transports. Errors after the result are logged.
 
 ### Changed
+- Because sync server calls now run in their own thread, they use their own database connection. Tests that call
+  server methods over the WebSocket (`WebsocketCommunicator`) and write to the database must use Django's
+  `TransactionTestCase`: in a `TestCase` the test transaction keeps the tables locked (SQLite: "database table is
+  locked").
 - Agent kit (`sdc-controller` skill): long server calls — `send_progress`, `serverCall(name, args, {onProgress,
   timeout})` and generator methods that answer early.
 

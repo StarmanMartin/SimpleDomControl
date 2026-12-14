@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files import File
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from django.contrib.auth.models import Group
 from django.test.client import Client
 from django.test.utils import override_settings
@@ -1085,6 +1085,40 @@ class ServerRuntimeTest(TestCase):
 
 
 @override_settings(HOME_URL='https://example.com', DEFAULT_FROM_EMAIL='noreply@example.com')
+class SdcUserWebsocketFlowTest(TransactionTestCase):
+    """sdc_user server calls over the WebSocket.
+
+    A TransactionTestCase: every call runs in its own thread with its own database
+    connection, so it cannot write while a TestCase holds the test transaction open.
+    """
+
+    def setUp(self):
+        from django.core import mail
+        self.mail = mail
+        self.user = User.objects.create_user(username='flow-user', password='old-Pass-123', email='a@example.com')
+        mail.outbox = []
+
+    async def test_server_calls_work_over_websocket(self):
+        async def call(function, **args):
+            communicator = AuthWebsocketCommunicator(application, "/sdc_ws/ws/", user=self.user)
+            await communicator.connect()
+            await communicator.send_json_to({"event": "sdc_call", "id": "1", "app": "sdc_user",
+                                             "controller": function[0], "function": function[1], "args": args})
+            message = json.loads(await communicator.receive_from())
+            await communicator.disconnect()
+            return message
+
+        user_id = await call(('sdc-user', 'get_user_id'))
+        self.assertEqual((user_id['type'], user_id['data']), ('sdc_recall', self.user.pk))
+        sent = await call(('sdc-password-forgotten', 'send_email'), mail='flow-user')
+        self.assertEqual(sent['type'], 'sdc_recall')
+        self.assertIn('msg', sent['data'])
+        self.assertEqual(len(self.mail.outbox), 1)
+        missing = await call(('sdc-password-forgotten', 'send_email'), mail='nobody')
+        self.assertTrue(missing['is_error'])
+        self.assertEqual(missing['msg'], 'User not found')
+
+
 class SdcUserFlowTest(TestCase):
     """Regression tests for sdc_user: e-mails, login check, server calls, password change."""
 
@@ -1126,26 +1160,6 @@ class SdcUserFlowTest(TestCase):
             self.user.email_confirmed = True
             self.user.save()
             self.assertEqual(self.login().status_code, 301)
-
-    async def test_server_calls_work_over_websocket(self):
-        async def call(function, **args):
-            communicator = AuthWebsocketCommunicator(application, "/sdc_ws/ws/", user=self.user)
-            await communicator.connect()
-            await communicator.send_json_to({"event": "sdc_call", "id": "1", "app": "sdc_user",
-                                             "controller": function[0], "function": function[1], "args": args})
-            message = json.loads(await communicator.receive_from())
-            await communicator.disconnect()
-            return message
-
-        user_id = await call(('sdc-user', 'get_user_id'))
-        self.assertEqual((user_id['type'], user_id['data']), ('sdc_recall', self.user.pk))
-        sent = await call(('sdc-password-forgotten', 'send_email'), mail='flow-user')
-        self.assertEqual(sent['type'], 'sdc_recall')
-        self.assertIn('msg', sent['data'])
-        self.assertEqual(len(self.mail.outbox), 1)
-        missing = await call(('sdc-password-forgotten', 'send_email'), mail='nobody')
-        self.assertTrue(missing['is_error'])
-        self.assertEqual(missing['msg'], 'User not found')
 
     def test_password_change_keeps_the_current_session(self):
         from django.contrib.auth import HASH_SESSION_KEY, SESSION_KEY
