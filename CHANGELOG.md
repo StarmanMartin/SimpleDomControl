@@ -24,9 +24,8 @@ The server and the client are released with the same version number.
   sent. `async def` generators work on both transports. Errors after the result are logged.
 
 ### Changed
-- Agent kit (`sdc-controller` skill): documents how a long server call can push progress over the WebSocket
-  (`channel.state_sdc_event` + `on(event, this)`), that `serverCall` has no timeout, and how a generator method
-  answers early. Planned: `projects/server-calls.plan.md`.
+- Agent kit (`sdc-controller` skill): long server calls — `send_progress`, `serverCall(name, args, {onProgress,
+  timeout})` and generator methods that answer early.
 
 ## 0.172.0
 

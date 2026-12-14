@@ -97,10 +97,10 @@ app.register(BookListController);
 - `this.find(selector)` searches inside the controller; `this.refresh()` re-renders it; `this.reload()` fetches its
   HTML from the server again (after data changed on the server).
 - `this.serverCall(name, args)` returns a promise with the method's return value.
-- Long server calls: there is no timeout and no progress API. Over the WebSocket an `async def` method can push
-  `await channel.state_sdc_event({'event': 'jobProgress', 'payload': {...}})`; controllers that called
-  `on('jobProgress', this)` (from `sdc_client`) get `jobProgress(payload)`. Over HTTP nothing is pushed. To
-  answer early and keep working, `yield` the result: the rest of the generator runs after it was sent.
+- Long server calls: the method reports progress with `send_progress(channel, data)`
+  (`from sdc_core.sdc_extentions.response import send_progress`; `await` it in `async def`); the client gets it
+  with `this.serverCall(name, args, {onProgress: (data) => …, timeout: ms})` (timeout rejects with
+  `{timeout: true}`). To answer early and keep working, `yield` the result; the rest runs after it was sent.
 - Messages: `trigger('pushMsg', header, text)`, `trigger('pushErrorMsg', header, text)`.
 - Lifecycle: `constructor → onInit(args) → onLoad(html) → children → willShow() → onRefresh()`, later `onRemove()`.
 
