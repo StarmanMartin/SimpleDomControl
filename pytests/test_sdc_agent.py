@@ -92,6 +92,31 @@ def test_sdc_cc_without_mixin_flag_does_not_ask(project):
     assert os.path.isfile(_js(project, 'no_mixin_view'))
 
 
+def test_library_controllers_are_mixin_options(project):
+    """Assets/libs/<lib> links to the bundle (no controller sources): the mixins come from the package."""
+    import json
+    plain = json.loads(_manage(project, 'sdc_get_controller_infos').stdout)['sdc_controller']
+    assert 'sdc_tools' not in plain  # unchanged without --libs
+    libs = json.loads(_manage(project, 'sdc_get_controller_infos', '--libs').stdout)['sdc_controller']
+    assert {'sdc-auto-submit', 'sdc-update-on-change'} <= {c['tag_name'] for c in libs['sdc_tools']}
+    assert 'sdc-login' in {c['tag_name'] for c in libs['sdc_user']}
+    assert APP in libs
+
+    result = _manage(project, 'sdc_cc', '-a', APP, '-c', 'mixin_view', '-m', 'sdc_auto_submit,sdc-login')
+    assert result.returncode == 0, result.stderr
+    with open(_js(project, 'mixin_view')) as f:
+        assert '.addMixin("sdc-auto-submit", "sdc-login")' in f.read()
+
+    overview = json.loads(_manage(project, 'sdc_agent', 'overview', '--json').stdout)
+    assert {'sdc-auto-submit', 'sdc-login', 'shelf-view'} <= set(overview['mixins'])
+
+
+def test_sdc_cc_rejects_unknown_mixins(project):
+    result = _manage(project, 'sdc_cc', '-a', APP, '-c', 'bad_mixin_view', '-m', 'sdc_auto_submit,no_such_thing')
+    assert result.returncode != 0 and 'no-such-thing' in result.stderr
+    assert not os.path.exists(_js(project, 'bad_mixin_view'))
+
+
 def test_sdc_init_answers_no_outside_a_terminal(monkeypatch, capsys):
     from sdc_core.management.commands.sdc_init import Command
     monkeypatch.setattr(sys.stdin, 'isatty', lambda: False, raising=False)

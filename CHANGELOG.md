@@ -8,12 +8,18 @@ The server and the client are released with the same version number.
 ## Unreleased
 
 ### Added
+- `sdc_get_controller_infos --libs` also lists the controllers of installed SDC libraries (`sdc_tools`, `sdc_user`,
+  …) from their package sources; `sdc_agent overview --json` has a `mixins` list (all tags usable as mixin).
 - `send_progress(channel, data)` in `sdc_core.sdc_extentions.response`: a server method reports progress to the
   client's `serverCall(name, args, {onProgress})` (new WebSocket message `{"type": "sdc_progress", "id", "data"}`;
   over HTTP collected and sent with the result as `_sdc_progress`). `await` it in `async def` methods. The client
   also gets a `timeout` option. Server and client must be updated together (sdc_client of the same version).
 
 ### Fixed
+- `sdc_cc -m`: the controllers of installed libraries (e.g. `sdc_auto_submit`, `sdc_login`) can be selected as
+  mixins again. Their `Assets/libs/<app>` link points to the bundle, which has no controller sources, so they were
+  missing from the choice and silently dropped from `-m`. Unknown names in `-m` are now an error instead of being
+  dropped.
 - Server calls over the WebSocket (`SDCConsumer`) run as one task each: a long call no longer blocks the later
   calls of the same page, and calls still running are cancelled when the socket closes.
 - Sync server methods get their own worker thread per call. Before, all sync server calls of the process shared

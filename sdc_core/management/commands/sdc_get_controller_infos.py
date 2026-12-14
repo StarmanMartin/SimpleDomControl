@@ -21,7 +21,9 @@ class Command(BaseCommand):
         self.sdc_settings = settings_manager.SettingsManager(manage_py_file_path).get_setting_vals()
 
     def add_arguments(self, parser):
-        pass
+        parser.add_argument('--libs', action='store_true',
+                            help='also list the controllers of installed SDC libraries (e.g. sdc_tools, sdc_user); '
+                                 'their Assets/libs link holds only the bundle, so they come from the package sources')
 
     def _get_class_line_number(self, file_path, class_name):
         line_number = None
@@ -65,6 +67,16 @@ class Command(BaseCommand):
 
         return info
 
+    @staticmethod
+    def _package_controller_dir(app_name):
+        """``<package>/Assets/src/<app>/controller`` of an installed SDC library, or None."""
+        try:
+            app_path = os.path.dirname(importlib.import_module(app_name).__file__)
+        except (ImportError, TypeError):
+            return None
+        directory = os.path.join(app_path, 'Assets', 'src', app_name, 'controller')
+        return directory if os.path.isdir(directory) else None
+
     def handle(self, *args, **ops):
         self.src_path = os.path.join(options.PROJECT_ROOT, 'Assets', 'src')
         self.libs_path = os.path.join(options.PROJECT_ROOT, 'Assets', 'libs')
@@ -77,6 +89,8 @@ class Command(BaseCommand):
         for p in (self.libs_path, self.src_path):
             for app_name in os.listdir(p):
                 app_asset_dir = os.path.join(p, app_name, 'controller')
+                if p == self.libs_path and not os.path.isdir(app_asset_dir) and ops.get('libs'):
+                    app_asset_dir = self._package_controller_dir(app_name) or app_asset_dir
                 if os.path.isdir(app_asset_dir) and app_name in self.sdc_settings.INSTALLED_APPS:
                     app_controllers = []
                     controller_results['sdc_controller'][app_name] = (app_controllers)

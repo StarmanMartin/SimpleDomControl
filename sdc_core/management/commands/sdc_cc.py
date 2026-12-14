@@ -12,6 +12,15 @@ from sdc_core.management.commands.sdc_update_links import make_link
 from sdc_core.management.commands.utils import can_prompt, missing_argument, cli_select, multi_cli_select
 
 
+def mixin_options():
+    """Tag names of all controllers a new controller can use as mixin: the project's and the installed SDC
+    libraries' (sdc_tools, sdc_user, ...), sorted."""
+    buffer = io.StringIO()
+    call_command('sdc_get_controller_infos', libs=True, stdout=buffer)
+    controllers = json.loads(buffer.getvalue())['sdc_controller']
+    return sorted({c['tag_name'] for app_controllers in controllers.values() for c in app_controllers})
+
+
 class Command(BaseCommand):
     help = 'This function creates a new sdc controller and adds the django url parts'
 
@@ -64,15 +73,16 @@ class Command(BaseCommand):
         if mixin_apps is True:
             mixin_apps = []
         else:
-            buffer = io.StringIO()
-            call_command('sdc_get_controller_infos', stdout=buffer)
-            res = buffer.getvalue()
-            options = [c['tag_name'] for app_name, apps in json.loads(res)['sdc_controller'].items() for c in apps]
+            options = mixin_options()
             if mixin_apps is None:
                 mixin_apps = multi_cli_select(f"Select mixins {controller_name}", options)
             else:
-                mixin_apps = [convert_snake_case_to_tag_name(mixin.strip()) for mixin in mixin_apps.split(',')]
-                mixin_apps = [app for app in mixin_apps if app in options]
+                mixin_apps = [convert_snake_case_to_tag_name(mixin.strip()) for mixin in mixin_apps.split(',')
+                              if mixin.strip()]
+                unknown = [mixin for mixin in mixin_apps if mixin not in options]
+                if unknown:
+                    raise CommandError(f"Unknown mixin controllers: {', '.join(unknown)}. "
+                                       f"Known: {', '.join(options)}", 11)
 
         add_sdc_core = AddControllerManager(app_name, controller_name, mixin_apps)
         if len(controller_name) == 0:
