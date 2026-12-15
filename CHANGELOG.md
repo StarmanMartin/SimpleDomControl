@@ -5,15 +5,21 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
-## Unreleased
+## 0.173.0
 
 ### Added
+- `sdc_get_controller_infos --libs` also lists the controllers of installed SDC libraries (`sdc_tools`, `sdc_user`,
+  …) from their package sources; `sdc_agent overview --json` has a `mixins` list (all tags usable as mixin).
 - `send_progress(channel, data)` in `sdc_core.sdc_extentions.response`: a server method reports progress to the
   client's `serverCall(name, args, {onProgress})` (new WebSocket message `{"type": "sdc_progress", "id", "data"}`;
   over HTTP collected and sent with the result as `_sdc_progress`). `await` it in `async def` methods. The client
   also gets a `timeout` option. Server and client must be updated together (sdc_client of the same version).
 
 ### Fixed
+- `sdc_cc -m`: the controllers of installed libraries (e.g. `sdc_auto_submit`, `sdc_login`) can be selected as
+  mixins again. Their `Assets/libs/<app>` link points to the bundle, which has no controller sources, so they were
+  missing from the choice and silently dropped from `-m`. Unknown names in `-m` are now an error instead of being
+  dropped.
 - Server calls over the WebSocket (`SDCConsumer`) run as one task each: a long call no longer blocks the later
   calls of the same page, and calls still running are cancelled when the socket closes.
 - Sync server methods get their own worker thread per call. Before, all sync server calls of the process shared
@@ -24,9 +30,12 @@ The server and the client are released with the same version number.
   sent. `async def` generators work on both transports. Errors after the result are logged.
 
 ### Changed
-- Agent kit (`sdc-controller` skill): documents how a long server call can push progress over the WebSocket
-  (`channel.state_sdc_event` + `on(event, this)`), that `serverCall` has no timeout, and how a generator method
-  answers early. Planned: `projects/server-calls.plan.md`.
+- Because sync server calls now run in their own thread, they use their own database connection. Tests that call
+  server methods over the WebSocket (`WebsocketCommunicator`) and write to the database must use Django's
+  `TransactionTestCase`: in a `TestCase` the test transaction keeps the tables locked (SQLite: "database table is
+  locked").
+- Agent kit (`sdc-controller` skill): long server calls — `send_progress`, `serverCall(name, args, {onProgress,
+  timeout})` and generator methods that answer early.
 
 ## 0.172.0
 

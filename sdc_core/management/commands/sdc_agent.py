@@ -66,9 +66,11 @@ class Command(BaseCommand):
     def _overview(self, opts):
         project = self._map()
         if opts['json']:
+            from sdc_core.management.commands.sdc_cc import mixin_options
             self.stdout.write(json.dumps({'root': project.root,
                                           'controllers': [asdict(c) for c in project.controllers],
-                                          'models': [asdict(m) for m in project.models]}, indent=1, default=str))
+                                          'models': [asdict(m) for m in project.models],
+                                          'mixins': mixin_options()}, indent=1, default=str))
             return
         rel = project.rel
         apps = [opts['app']] if opts['app'] else project.project_apps()

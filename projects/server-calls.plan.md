@@ -87,7 +87,14 @@ with the real client in a browser (`yarn sdc_test` needs the released sdc_client
 **Exit:** a method that calls `send_progress` three times gives three `onProgress` calls before the promise
 resolves, over the WebSocket and over HTTP; a timed-out call rejects and leaves no entry behind.
 
-### M3 — Agent kit and MCP
+### M3 — Agent kit and MCP — **done**
+
+Status: the kit's `sdc-controller` skill describes `send_progress`, the `serverCall` options and generator
+methods in four lines (replaces the interim note). SimpleDomControlMCP: the probe returns `_sdc_progress` as
+`progress` in the `call_server_method` result (`target_behaviour._server_call`, test
+`tests/test_target_behaviour.py`), docstring and README. WP3.3 dropped: M1 made generator methods safe, so
+`sdc_agent check` needs no warning.
+
 
 - WP3.1 Kit skill `sdc-controller`: replace the interim "long calls" note (current behaviour, 0.172.x) with
   `send_progress` and the `serverCall` options; keep it to a few lines (start-context budget, agents.plan.md).
