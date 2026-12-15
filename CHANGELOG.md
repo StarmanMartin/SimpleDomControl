@@ -5,7 +5,7 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
-## Unreleased
+## 0.173.0
 
 ### Added
 - `sdc_get_controller_infos --libs` also lists the controllers of installed SDC libraries (`sdc_tools`, `sdc_user`,
