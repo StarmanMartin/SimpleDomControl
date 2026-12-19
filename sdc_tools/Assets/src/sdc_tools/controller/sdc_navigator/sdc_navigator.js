@@ -13,7 +13,7 @@ const NAV_KEY = 'sdc-nav-key';
  * - An empty path opens the controller named in its `default-controller` argument; a view container with its own `data-default-controller` opens that child automatically.
  * - Links with the class `navigation-links` are handled client-side without page reload; `window.sdcNav.goTo('<path>', {args})` (or triggering the `goTo` event) navigates programmatically. Browser back/forward works.
  * - An unknown tag in the path shows `sdc-error 404` instead of the view. A view whose `allowedPaths` do not match the views in front of it shows `sdc-error 403` ("Not allowed"), e.g. `/~settings` for a view only allowed below `dashboard`. Some containers open their view in a modal; closing the modal navigates back one level.
- * - Every view depth keeps the previously shown view loaded in the background. Navigating to exactly that view again (same tag, same arguments for that depth, same views in front of it, e.g. `/~a` → `/~b` → `/~a`) shows the loaded view again instead of loading a new one; nothing is fetched and its state is kept. The view's `onReopen()` is called if it has one; set `this.navReuse = false` in a view's constructor to always load it fresh.
+ * - Every view depth keeps the previously shown view loaded in the background. Navigating to exactly that view again (same tag, same arguments for that depth, same views in front of it, e.g. `/~a` → `/~b` → `/~a`) shows the loaded view again instead of loading a new one; nothing is fetched and its state is kept. The view's `onReopen()` is called if it has one; views with `contentReload = true` and views that set `this.navReuse = false` in their constructor are always loaded fresh.
  * - Links marked as login-only/logout-only are shown or hidden depending on whether a user is logged in; the `login`/`logout` events reload the whole page.
  *
  * @ai-hidden
@@ -331,6 +331,11 @@ export class SdcNavigatorController extends AbstractSDC {
     }
     const controller = app.getController($container.find('> ._sdc_controller_'));
     if (!controller || controller.navReuse === false || typeof controller.confirmPageLoaded !== 'function') {
+      return false;
+    }
+    // A view whose content did not load (an sdc-error from the server, a redirect) or whose content must be
+    // fetched every time (contentReload) is loaded again.
+    if (!controller._onLoadDone || controller.contentReload) {
       return false;
     }
     if (typeof controller.onReopen === 'function') {

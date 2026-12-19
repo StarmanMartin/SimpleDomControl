@@ -53,8 +53,8 @@ export class SdcNavigationClientController extends AbstractSDC {
     /**
      * Whether the ``<sdc-navigator>`` may show this view again without loading it, when it is navigated to with
      * exactly the same tag and arguments while it is still loaded in the background (e.g. ``/~a`` → ``/~b`` →
-     * ``/~a``). Set it to ``false`` for views that must be fetched fresh every time. A reused view's ``onReopen()``
-     * is called if it exists.
+     * ``/~a``). Set it to ``false`` for views that must be fetched fresh every time (views with ``contentReload`` are
+     * never reused). A reused view's ``onReopen()`` is called if it exists.
      *
      * @type {boolean}
      */
