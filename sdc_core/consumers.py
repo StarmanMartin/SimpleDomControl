@@ -292,8 +292,14 @@ class SDCModelConsumer(WebsocketConsumer):
             super().websocket_disconnect(close_code)
 
     def on_update(self, data):
-        if data['pk'] in self.ids:
+        # Re-check the filter: a row may start matching it (sent as update) or stop matching it
+        # (sent as on_delete, so the client drops it from its list).
+        if self._is_live_visible(data['pk']):
+            self._track_ids([data['pk']])
             self.send(text_data=json.dumps(data))
+        elif data['pk'] in self.ids:
+            self.ids.remove(data['pk'])
+            self.send(text_data=json.dumps({**data, 'type': 'on_delete'}))
 
     def on_delete(self, data):
         if data['pk'] in self.ids:
@@ -302,18 +308,20 @@ class SDCModelConsumer(WebsocketConsumer):
 
     def on_create(self, data):
         # Forward only rows the user may see and that match the filter of the last full load.
+        if self._is_live_visible(data['pk']):
+            self._track_ids([data['pk']])
+            self.send(text_data=json.dumps(data))
+
+    def _is_live_visible(self, pk):
+        """True if the row ``pk`` is visible to the user and matches the filter of the last full load."""
         try:
             rows = self._load_model('load', self.live_query)
             if hasattr(rows, 'filter'):
-                visible = rows.filter(pk=data['pk']).exists()
-            else:
-                visible = data['pk'] in self._pks(rows)
+                return rows.filter(pk=pk).exists()
+            return pk in self._pks(rows)
         except Exception:
-            logger.exception("Error while checking a created %s for live updates", self.model_name)
-            visible = False
-        if visible:
-            self._track_ids([data['pk']])
-            self.send(text_data=json.dumps(data))
+            logger.exception("Error while checking %s %s for live updates", self.model_name, pk)
+            return False
 
     def state_error(self, event):
         self.send(text_data=json.dumps({
