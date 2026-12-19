@@ -125,6 +125,8 @@ describe('SdcNavigator', () => {
                 this.contentUrl = '/allowed-path-test';
                 this.contentReload = true;
                 this.allowedPaths = allowedPaths;
+                // The test changes allowedPaths between two openings of the same view; load it fresh each time.
+                this.navReuse = false;
             }
         }
         app.register(AllowedPathTestController);
@@ -155,6 +157,63 @@ describe('SdcNavigator', () => {
             get.mockRestore();
             error.mockRestore();
         }
+    });
+
+    test('navigating back to the previously shown view reuses it instead of loading it again', async () => {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const active = () => controller.find('.0_sdc_sub_detail_container.active');
+        trigger('goTo', '/sdc-dummy', {text: 'Reuse A'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const viewA = app.getController(active().find('> ._sdc_controller_'));
+        viewA.onReopen = jest.fn();
+        trigger('goTo', '/sdc-dummy', {text: 'Reuse B'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        expect(active().text().trim()).toBe('Reuse B');
+
+        const get = jest.spyOn($, 'get');
+        try {
+            trigger('goTo', '/sdc-dummy', {text: 'Reuse A'});
+            await new Promise(resolve => setTimeout(resolve, 300));
+            expect(active().text().trim()).toBe('Reuse A');
+            expect(app.getController(active().find('> ._sdc_controller_'))).toBe(viewA);
+            expect(viewA.onReopen).toHaveBeenCalledTimes(1);
+            expect(get).not.toHaveBeenCalled();
+            expect(controller._is_processing).toBe(false);
+            expect(controller._breadcrumb.at(-1)).toBe(viewA.controller_name());
+        } finally {
+            get.mockRestore();
+        }
+    });
+
+    test('a view is loaded again when its arguments differ, it opted out, or it is the shown view', async () => {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const active = () => controller.find('.0_sdc_sub_detail_container.active');
+        const shown = () => app.getController(active().find('> ._sdc_controller_'));
+        trigger('goTo', '/sdc-dummy', {text: 'Fresh A'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const viewA = shown();
+        trigger('goTo', '/sdc-dummy', {text: 'Fresh B'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        // different arguments
+        trigger('goTo', '/sdc-dummy', {text: 'Fresh C'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        expect(active().text().trim()).toBe('Fresh C');
+        expect(shown()).not.toBe(viewA);
+        // the shown view itself is reloaded, not swapped with the hidden one
+        const viewC = shown();
+        trigger('goTo', '/sdc-dummy', {text: 'Fresh C'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        expect(active().text().trim()).toBe('Fresh C');
+        expect(shown()).not.toBe(viewC);
+        // opted out
+        const viewC2 = shown();
+        viewC2.navReuse = false;
+        trigger('goTo', '/sdc-dummy', {text: 'Fresh D'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        trigger('goTo', '/sdc-dummy', {text: 'Fresh C'});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        expect(active().text().trim()).toBe('Fresh C');
+        expect(shown()).not.toBe(viewC2);
     });
 
     test('Navigate same level [A]', async () => {
