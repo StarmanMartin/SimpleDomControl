@@ -96,6 +96,10 @@ app.register(BookListController);
   the page, not on the object the constructor ran on). Arrow functions *inside* methods are fine.
 - `this.find(selector)` searches inside the controller; `this.refresh()` re-renders it; `this.reload()` fetches its
   HTML from the server again (after data changed on the server).
+- `refresh()`, `reload()` and `reconcile()` keep the DOM nodes that still match the new HTML, so typed text and
+  selections survive. Form fields match by tag plus `name`/`id` (inputs also `type`): give repeated
+  `<input>`, `<textarea>` and `<select>` (e.g. one per list item) a unique `name` or `id`, otherwise after
+  removing an item the next item's field can keep the removed one's value.
 - `this.serverCall(name, args)` returns a promise with the method's return value.
 - Long server calls: the method reports progress with `send_progress(channel, data)`
   (`from sdc_core.sdc_extentions.response import send_progress`; `await` it in `async def`); the client gets it
