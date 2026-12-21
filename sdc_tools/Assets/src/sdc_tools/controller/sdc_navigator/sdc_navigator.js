@@ -3,6 +3,7 @@ import {matchesAllowedPaths} from '../sdc_navigation_client/sdc_navigation_clien
 
 const SDC_SUB_DETAIL_CONTROLLER = 'sdc_sub_detail_container';
 const SDC_DETAIL_CONTROLLER = 'sdc_detail_view';
+const NAV_KEY = 'sdc-nav-key';
 
 
 /**
@@ -12,6 +13,7 @@ const SDC_DETAIL_CONTROLLER = 'sdc_detail_view';
  * - An empty path opens the controller named in its `default-controller` argument; a view container with its own `data-default-controller` opens that child automatically.
  * - Links with the class `navigation-links` are handled client-side without page reload; `window.sdcNav.goTo('<path>', {args})` (or triggering the `goTo` event) navigates programmatically. Browser back/forward works.
  * - An unknown tag in the path shows `sdc-error 404` instead of the view. A view whose `allowedPaths` do not match the views in front of it shows `sdc-error 403` ("Not allowed"), e.g. `/~settings` for a view only allowed below `dashboard`. Some containers open their view in a modal; closing the modal navigates back one level.
+ * - Every view depth keeps the previously shown view loaded in the background. Navigating to exactly that view again (same tag, same arguments for that depth, same views in front of it, e.g. `/~a` → `/~b` → `/~a`) shows the loaded view again instead of loading a new one; nothing is fetched and its state is kept. The view's `onReopen()` is called if it has one; views with `contentReload = true` and views that set `this.navReuse = false` in their constructor are always loaded fresh.
  * - Links marked as login-only/logout-only are shown or hidden depending on whether a user is logged in; the `login`/`logout` events reload the whole page.
  *
  * @ai-hidden
@@ -200,32 +202,30 @@ export class SdcNavigatorController extends AbstractSDC {
       return;
     }
 
+    const viewArgs = this._viewArgs(args, viewObj.idx);
+    const navKey = this._navKey(viewObj.target, viewArgs);
+    // Requesting the view that is already shown reloads it; only the hidden, previously shown view is reused.
+    if (viewObj.container.active_container.data(NAV_KEY) !== navKey
+      && this._reopenCachedView(viewObj.container.empty_container, navKey)) {
+      return;
+    }
+
     viewObj.container.empty_container.addClass('loading');
     viewObj.container.active_sub_container.addClass('loading');
     viewObj.container.active_container.addClass('loading');
 
     let $newElement = $(`<${viewObj.target}_sdc-navigation-client></${viewObj.target}_sdc-navigation-client>`);
 
-
-    for (let [key, value] of Object.entries(args)) {
-      let controller_key = key.split('.');
-      controller_key.length > 0 && (key = controller_key.at(-1));
-      const data_key = key.replace(
-        /([A-Z])/g,
-        (group) => '-' + group.toLowerCase()
-      )
-
-      if (controller_key.length === 1 || (controller_key.length > 1 && parseInt(controller_key[0]) === viewObj.idx + 1)) {
-        $newElement.data(data_key, value);
-      }
+    for (const [data_key, value] of Object.entries(viewArgs)) {
+      $newElement.data(data_key, value);
     }
 
-    viewObj.container.empty_container.safeEmpty().append($newElement);
+    viewObj.container.empty_container.safeEmpty().append($newElement).data(NAV_KEY, navKey);
 
     this.refresh();
     this.find('.header-loading').addClass('active');
     if (!$newElement.hasClass("_sdc_controller_")) {
-      viewObj.container.empty_container.empty().append(`<sdc-error_sdc-navigation-client data-code="${404}"></sdc-error_sdc-navigation-client>`);
+      viewObj.container.empty_container.removeData(NAV_KEY).empty().append(`<sdc-error_sdc-navigation-client data-code="${404}"></sdc-error_sdc-navigation-client>`);
       this.refresh();
 
     }
@@ -283,8 +283,66 @@ export class SdcNavigatorController extends AbstractSDC {
     const $message = $('<p class="sdc-not-allowed"></p>').text(`Not allowed: ${tag} cannot be opened at ${at}.`);
     const $error = $('<sdc-error_sdc-navigation-client data-code="403"></sdc-error_sdc-navigation-client>')
       .append($message);
-    this._preparedLastViewContainer(idx).empty_container.safeEmpty().append($error);
+    this._preparedLastViewContainer(idx).empty_container.removeData(NAV_KEY).safeEmpty().append($error);
     this.refresh();
+    return true;
+  }
+
+  /**
+   * The arguments of ``args`` that apply to the view at depth ``idx`` (plain keys and ``<idx + 1>.key``), keyed by
+   * their data-attribute name (``fooBar`` → ``foo-bar``).
+   *
+   * @param {Object} args - all navigation arguments
+   * @param {number} idx - depth of the view
+   * @return {Object}
+   */
+  _viewArgs(args, idx) {
+    const viewArgs = {};
+    for (let [key, value] of Object.entries(args)) {
+      const controller_key = key.split('.');
+      key = controller_key.at(-1);
+      if (controller_key.length === 1 || parseInt(controller_key[0]) === idx + 1) {
+        viewArgs[key.replace(/([A-Z])/g, (group) => '-' + group.toLowerCase())] = value;
+      }
+    }
+    return viewArgs;
+  }
+
+  /**
+   * Identity of a view in a container: its tag and its arguments. The views in front of it need not be part of
+   * it: the containers of a depth live inside the view of the depth before.
+   */
+  _navKey(target, viewArgs) {
+    const sorted = Object.keys(viewArgs).sort().map((key) => [key, viewArgs[key]]);
+    return `${target}|${JSON.stringify(sorted)}`;
+  }
+
+  /**
+   * Shows the view that is still loaded in the hidden container (the previously shown view of this depth) instead
+   * of loading a new one, if it is exactly the requested view.
+   *
+   * @param {jQuery} $container - the hidden ("empty") container of the depth
+   * @param {string} navKey - the identity of the requested view (see ``_navKey``)
+   * @return {boolean} true if the loaded view was shown again
+   */
+  _reopenCachedView($container, navKey) {
+    if ($container.data(NAV_KEY) !== navKey) {
+      return false;
+    }
+    const controller = app.getController($container.find('> ._sdc_controller_'));
+    if (!controller || controller.navReuse === false || typeof controller.confirmPageLoaded !== 'function') {
+      return false;
+    }
+    // A view whose content did not load (an sdc-error from the server, a redirect) or whose content must be
+    // fetched every time (contentReload) is loaded again.
+    if (!controller._onLoadDone || controller.contentReload) {
+      return false;
+    }
+    if (typeof controller.onReopen === 'function') {
+      controller.onReopen();
+    }
+    // Like a fresh load: navLoaded swaps the containers, updates the breadcrumb and opens default children.
+    controller.confirmPageLoaded();
     return true;
   }
 

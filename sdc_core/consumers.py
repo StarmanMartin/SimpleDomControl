@@ -260,8 +260,12 @@ class SDCModelConsumer(WebsocketConsumer):
         # Filter of the last full load (connect, load, list_view, named_view). Live updates
         # (on_create) are checked against it, independent of later form or detail requests.
         self.live_query = {}
-        # Primary keys of the rows the client has received; on_update/on_delete are only
-        # forwarded for these.
+        # Limit of that load (None: all rows). A limited load only follows the rows it loaded.
+        self.live_limit = None
+        # Rows loaded by id (queryset.update({item})): kept by the client even outside the filter.
+        self._pinned_ids = set()
+        # Primary keys of the rows the client has received; on_delete is only forwarded for
+        # these, on_update also for rows that start matching the filter (unless limited).
         self.ids = []
         self.model_id = None
         self._upload_handler = {}
@@ -292,8 +296,27 @@ class SDCModelConsumer(WebsocketConsumer):
             super().websocket_disconnect(close_code)
 
     def on_update(self, data):
-        if data['pk'] in self.ids:
+        # Re-check the filter: a row may start matching it (sent as update) or stop matching it
+        # (sent as on_delete, so the client drops it from its list).
+        pk = data['pk']
+        tracked = pk in self.ids
+        if not tracked and self.live_limit is not None:
+            # A limited load does not take in rows past its limit.
+            return
+        visible = self._is_live_visible(pk)
+        if visible is False and pk in self._pinned_ids:
+            # Loaded by id outside the filter: it stays as long as the user may see it.
+            visible = self._is_live_visible(pk, {})
+        if visible is None:
+            # The check failed: keep the old behaviour (forward updates of rows the client has).
+            visible = tracked
+        if visible:
+            self._track_ids([pk])
             self.send(text_data=json.dumps(data))
+        elif tracked:
+            self.ids.remove(pk)
+            # Only the pk: the row is no longer visible to this user, so its new values are not sent.
+            self.send(text_data=json.dumps({**data, 'type': 'on_delete', 'args': {'data': json.dumps([{'pk': pk}])}}))
 
     def on_delete(self, data):
         if data['pk'] in self.ids:
@@ -302,18 +325,23 @@ class SDCModelConsumer(WebsocketConsumer):
 
     def on_create(self, data):
         # Forward only rows the user may see and that match the filter of the last full load.
-        try:
-            rows = self._load_model('load', self.live_query)
-            if hasattr(rows, 'filter'):
-                visible = rows.filter(pk=data['pk']).exists()
-            else:
-                visible = data['pk'] in self._pks(rows)
-        except Exception:
-            logger.exception("Error while checking a created %s for live updates", self.model_name)
-            visible = False
-        if visible:
+        if self._is_live_visible(data['pk']):
             self._track_ids([data['pk']])
             self.send(text_data=json.dumps(data))
+
+    def _is_live_visible(self, pk, query=None):
+        """
+        True if the row ``pk`` is visible to the user and matches the filter of the last full load (or ``query``);
+        None if the check failed.
+        """
+        try:
+            rows = self._load_model('load', self.live_query if query is None else query)
+            if hasattr(rows, 'filter'):
+                return rows.filter(pk=pk).exists()
+            return pk in self._pks(rows)
+        except Exception:
+            logger.exception("Error while checking %s %s for live updates", self.model_name, pk)
+            return None
 
     def state_error(self, event):
         self.send(text_data=json.dumps({
@@ -447,6 +475,8 @@ class SDCModelConsumer(WebsocketConsumer):
         ``limit`` rows are loaded (and tracked for live updates).
         """
         self.live_query = dict(self.queryset)
+        self.live_limit = limit
+        self._pinned_ids = set()
         rows = self._load_model()
         if limit is not None:
             rows = rows[:limit]
@@ -467,7 +497,9 @@ class SDCModelConsumer(WebsocketConsumer):
         limit = self._load_limit(json_data)
         if set(self.queryset.keys()) in ({'id'}, {'pk'}):
             rows = self._load_model()
-            self._track_ids(self._pks(rows))
+            pks = self._pks(rows)
+            self._track_ids(pks)
+            self._pinned_ids.update(pks)
         else:
             rows = self._full_load(limit)
         self.send(text_data=json.dumps({

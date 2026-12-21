@@ -51,6 +51,16 @@ export class SdcNavigationClientController extends AbstractSDC {
     this.allowedPaths = [];
 
     /**
+     * Whether the ``<sdc-navigator>`` may show this view again without loading it, when it is navigated to with
+     * exactly the same tag and arguments while it is still loaded in the background (e.g. ``/~a`` → ``/~b`` →
+     * ``/~a``). Set it to ``false`` for views that must be fetched fresh every time (views with ``contentReload`` are
+     * never reused). A reused view's ``onReopen()`` is called if it exists.
+     *
+     * @type {boolean}
+     */
+    this.navReuse = true;
+
+    /**
      * Events is an array of dom events.
      * The pattern is {'event': {'dom_selector': handler}}
      * Uncommend the following line to add events;

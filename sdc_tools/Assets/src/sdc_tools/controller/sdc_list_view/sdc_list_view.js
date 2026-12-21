@@ -78,11 +78,11 @@ export class SdcListViewController extends AbstractSDC {
     }
 
     lc.append(this.model.listView({
-      modelQuery: this.search_values,
+      searchValues: this.search_values,
       templateContext: this.template_context,
       cbReject: (err) => this._showError(err),
     }));
-    this.model.onUpdate = this.model.onCreate = () => {
+    this.model.onDelete = this.model.onUpdate = this.model.onCreate = () => {
       if (this.on_update) {
         this.model.update().then(() => {
           this.on_update(this.model);
