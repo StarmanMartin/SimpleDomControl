@@ -87,3 +87,7 @@ this.querySet('Review').create({book: 1, rating: 4});           // returns a pro
 Queryset: `load(filter, {limit})`, `get(filter)`, `byId(id)`, iteration, `length`, `new(values)`,
 `create(values)`, `save({pk, data})`, `delete({pk})`, `setFilter` / `addFilter`, callbacks `on_update`,
 `on_create`. Records: fields as properties, `id`, `toJson()`.
+
+Filters (here, in the REST API and over MCP) are Django field lookups on the exposed fields: `{title__icontains: 'dune'}`,
+`{rating__gte: 4}`, `{id__in: [1, 2]}`, `{author__isnull: true}`, and SDC's `{status__ne: 'draft'}` (not equal). Like
+SQL `<>`, `__ne` never matches NULL; combine it with `__isnull` when the field may be empty.

@@ -66,6 +66,7 @@ class SdcCoreConfig(AppConfig):
     def ready(self):
         from django.conf import settings
         import sdc_core.signals  # noqa: F401 (registers the signal receivers)
+        from . import lookups  # noqa: F401 (registers the __ne lookup)
 
         assets_dir = os.path.join(str(getattr(settings, 'BASE_DIR', None) or os.getcwd()), 'Assets')
         if settings.DEBUG and os.path.isdir(assets_dir):

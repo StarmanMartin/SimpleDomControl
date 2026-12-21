@@ -219,6 +219,8 @@ def test_model_load(user):
     assert json.loads(result['content'][0]['text']) == data
     data = _call(secret, 'model_load', model='Author')['structuredContent']
     assert data['total'] == 5 and data['truncated'] is False
+    data = _call(secret, 'model_load', model='Author', filter={'age__ne': 22})['structuredContent']
+    assert data['total'] == 4 and 22 not in {r['fields']['age'] for r in data['records']}
 
 
 def test_model_load_respects_max_records(user):

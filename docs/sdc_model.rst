@@ -393,6 +393,27 @@ the filter cannot be edited, viewed or deleted.
    updates are taken from it. Return a ``QuerySet``, since single-instance
    actions call ``.get(pk=...)`` on it.
 
+.. _sdc-model-not-equal-lookup:
+
+Not-equal lookup (``__ne``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Besides Django's own lookups, SDC registers ``__ne`` (not equal) for every
+model field, so filters can exclude a value without a server change:
+
+.. code-block:: javascript
+
+   this.querySet('Review', {status__ne: 'draft'});   // status <> 'draft'
+   this.querySet('Book', {author__ne: this.authorId});
+
+It works wherever filters are accepted (client querysets, the REST API
+``?status__ne=draft``, the MCP ``model_load`` tool) and in server code
+(``Review.objects.filter(status__ne='draft')``). On a relation it compares the
+related primary key, like ``author=3``; ``author__pk__ne`` is the same.
+Like SQL ``<>``, ``__ne`` never matches ``NULL``: a row with an empty
+field is excluded too. To keep those rows, load them separately with
+``field__isnull: true``.
+
 .. _sdc-model-filter-sanitising:
 
 Filter sanitising
@@ -404,10 +425,10 @@ The client decides the filter (``model_query``). Before it is passed to
 - use a field in ``get_filterable_fields(model)`` (the model's field names
   restricted by ``SdcMeta.fields``/``exclude``, plus ``pk`` and ``id``),
   followed only by transforms and one lookup: ``title__icontains``,
-  ``created__date__gte``;
+  ``created__date__gte``, ``status__ne``;
 - follow a forward relation to the related primary key (``author__pk``,
   ``author__id``) or use a lookup of the relation itself (``author__in``,
-  ``author__isnull``);
+  ``author__isnull``, ``author__ne``);
 - use a one-hop path the model lists in ``SdcMeta.filter_relations``:
 
   .. code-block:: python

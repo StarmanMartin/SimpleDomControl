@@ -21,6 +21,7 @@ User = get_user_model()
     (Author, 'name'),
     (Author, 'name__icontains'),
     (Author, 'age__gte'),
+    (Author, 'name__ne'),                   # SDC's not-equal lookup (sdc_core.lookups)
     (Author, 'pk'),
     (Author, 'id__in'),
     (Book, 'author'),
@@ -28,6 +29,7 @@ User = get_user_model()
     (Book, 'author__id'),
     (Book, 'author__in'),
     (Book, 'author__isnull'),
+    (Book, 'author__ne'),
     (Book, 'author__name'),                 # listed in Book.SdcMeta.filter_relations
     (Book, 'author__name__icontains'),
 ])

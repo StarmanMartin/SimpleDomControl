@@ -375,6 +375,10 @@ allowed). Other keys return ``403`` with the text
 ``Filtering on '<key>' is not allowed``. All values arrive as strings; if a
 parameter is repeated, the last value is used.
 
+Besides Django's lookups, SDC's ``__ne`` (not equal) is available, e.g.
+``?status__ne=draft`` or ``?author__ne=1`` (see
+:ref:`sdc-model-not-equal-lookup`).
+
 Selecting fields
 ^^^^^^^^^^^^^^^^
 
