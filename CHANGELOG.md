@@ -5,7 +5,7 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
-## Unreleased
+## 0.174.0
 
 ### Added
 - `__ne` (not equal) lookup for every model field (`sdc_core/lookups.py`): `field__ne=value` filters with SQL
