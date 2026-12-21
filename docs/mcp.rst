@@ -151,7 +151,7 @@ privileges are checked first, then the model's ``is_authorised()`` and
    * - ``model_load``
      - ``model:<Model>:read`` for any model
      - Load records of a model, with Django field lookups as ``filter``
-       (``{"age__gte": 18}``), ``limit`` and ``fields`` (only these fields of
+       (``{"age__gte": 18}``, ``{"status__ne": "draft"}`` for not equal), ``limit`` and ``fields`` (only these fields of
        each record). Returns ``records``, ``total`` and ``truncated``.
    * - ``model_get``
      - ``model:<Model>:read`` for any model

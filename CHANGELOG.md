@@ -5,6 +5,15 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
+## Unreleased
+
+### Added
+- `__ne` (not equal) lookup for every model field (`sdc_core/lookups.py`): `field__ne=value` filters with SQL
+  `<>` in client querysets, the REST API (`?status__ne=draft`), the MCP `model_load` tool and server code. On a
+  relation it compares the related primary key (`author__ne=3`). Like SQL, it never matches `NULL`; combine it
+  with `__isnull` for empty fields. The `sdc-model` and `sdc-api-mcp` agent skills and the MCP tool descriptions
+  show it.
+
 ## 0.173.0
 
 ### Added
