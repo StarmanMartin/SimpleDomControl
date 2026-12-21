@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model  # noqa: E402
 from django.core.exceptions import PermissionDenied  # noqa: E402
 from django.http import Http404  # noqa: E402
 
-from main_test.models import Author  # noqa: E402
+from main_test.models import Author, Book  # noqa: E402
 from sdc_core.sdc_extentions import model_actions  # noqa: E402
 
 User = get_user_model()
@@ -39,6 +39,22 @@ def test_load_with_limit(user):
         Author.objects.create(name=f'A{i}', age=i)
     assert len(model_actions.load(user, 'Author', limit=3)) == 3
     assert len(model_actions.load(user, 'author')) == 5
+
+
+def test_load_with_not_equal(user):
+    for name in ('Jane', 'John', 'Joan'):
+        Author.objects.create(name=name, age=1)
+    names = {a['fields']['name'] for a in model_actions.load(user, 'Author', {'name__ne': 'John'})}
+    assert names == {'Jane', 'Joan'}
+
+
+def test_load_with_not_equal_on_a_relation(user):
+    jane, john = (Author.objects.create(name=name, age=1) for name in ('Jane', 'John'))
+    Book.objects.create(title='by jane', author=jane)
+    Book.objects.create(title='by john', author=john)
+    for query in ({'author__ne': john.pk}, {'author__ne': john}, {'author__pk__ne': john.pk}):
+        titles = {b['fields']['title'] for b in model_actions.load(user, 'Book', query)}
+        assert titles == {'by jane'}, query
 
 
 def test_unknown_model(user):

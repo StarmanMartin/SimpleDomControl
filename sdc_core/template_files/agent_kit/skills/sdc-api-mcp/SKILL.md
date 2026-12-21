@@ -31,7 +31,7 @@ Lifetimes: `SDC_API_TOKENS` in `settings.py` (`max_lifetime_days`, `default_life
 ## REST API (`/sdc_api/`)
 
 `Authorization: Bearer sdc_…` on every request. `GET|POST /sdc_api/<model>/`, `GET|PUT|PATCH|DELETE
-/sdc_api/<model>/<id>/` (forms of `SdcMeta`; list filters as query string, `?_fields=a,b` for fewer fields),
+/sdc_api/<model>/<id>/` (forms of `SdcMeta`; list filters as query string, e.g. `?rating__gte=4` or `?status__ne=draft` (not equal); `?_fields=a,b` for fewer fields),
 `/sdc_api/account/`,
 `/sdc_api/tokens/`, `POST /sdc_api/login/` (username + password → short-lived token). Missing privilege → 403 with
 `privilege`. Description: `python manage.py sdc_open_api` → `openapi.generated.yaml`.

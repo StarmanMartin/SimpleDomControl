@@ -152,7 +152,8 @@ def available_tools(grant):
                             'properties': {
                                 'model': _model_schema(models),
                                 'filter': {'type': 'object', 'description': 'Django field lookups on the fields '
-                                           'of the model, e.g. {"name": "Jane"}, {"age__gte": 18} or '
+                                           'of the model, e.g. {"name": "Jane"}, {"age__gte": 18}, '
+                                           '{"status__ne": "draft"} (not equal) or '
                                            '{"author__pk": 3}; relations only to their primary key or as listed in the model\'s '
                                            'SdcMeta.filter_relations; omit to load all records'},
                                 'limit': {'type': 'integer', 'minimum': 1, 'maximum': max_records,
