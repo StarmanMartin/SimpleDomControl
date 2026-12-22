@@ -565,6 +565,10 @@ browser updates a ``Book`` the matching queryset instance receives the event
 and re-renders the list view automatically. No extra code is needed for the
 catalog — the list view subscribes on your behalf.
 
+On the server, ``save()`` and ``delete()`` send these events. ``update()`` only
+does so with ``Book.objects.filter(...).update(..., sdc_notify=True)`` (see
+:doc:`sdc_model`).
+
 To react to model pushes yourself, for example on the dashboard, create a
 queryset, load it, and assign handlers. The handlers receive an **array** of
 the changed models. Updates are only pushed for rows the queryset has loaded,

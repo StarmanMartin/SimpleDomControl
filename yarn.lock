@@ -4622,10 +4622,10 @@ schema-utils@^4.3.3:
     ajv-formats "^2.1.1"
     ajv-keywords "^5.1.0"
 
-sdc_client@^0.174.0:
-  version "0.174.0"
-  resolved "https://registry.yarnpkg.com/sdc_client/-/sdc_client-0.174.0.tgz#232a6c9756334d54ecb27ab89b8c7ebfdf8a3976"
-  integrity sha512-Q7edQBTiSzIgU/sul5o2Hx39BYB1OUUszQnFhPHFoYiHQ0+zLvSI2piOtWEK8ZTrCXgpoNmWNSLc6M3EoRZuKw==
+sdc_client@^0.175.0:
+  version "0.175.0"
+  resolved "https://registry.yarnpkg.com/sdc_client/-/sdc_client-0.175.0.tgz#54991e290e90bb7fb174f9049419e871d20a98ae"
+  integrity sha512-PDuYRDmVDlLL2FaXCJwNgXnDxM0wnalaCVQm31HfoAgFQE6Z+tusP09aAm8hni50Q9fq/h9cvfe0VsJsvxia/w==
   dependencies:
     dotenv "^16.4.7"
     gulp-exec "^5.0.0"

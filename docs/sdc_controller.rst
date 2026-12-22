@@ -685,11 +685,14 @@ in ``onLoad()`` and renders ``model.listView()`` into ``.list-container``.
 
    <sdc-list-view data-model="Book"></sdc-list-view>
 
-Supported parameters (``data-model``, ``data-filter``, ``data-on-update``):
+Supported parameters (``data-model``, ``data-filter``, ``data-on-update``,
+``data-prepare-updated-list``):
 
 - ``model``: model name or preconfigured model/query source
 - ``filter``: plain object or callback returning a filter object
 - ``onUpdate``: callback invoked after the underlying queryset refreshes
+- ``prepareUpdatedList``: callback ``($newList, $currentList)`` invoked with the
+  freshly rendered list before it is reconciled into the page
 
 ``sdc-detail-view`` loads exactly one model instance and requires both
 ``data-model`` and ``data-pk`` when the controller was not initialized with a

@@ -9,6 +9,8 @@
         # SDC sets AUTH_USER_MODEL = "sdc_user.SdcUser", so refer to the user model through the setting.
         borrowed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
 
+        objects = SdcManager()
+
         class SearchForm(AbstractSearchForm):
             """Default search form for the list view."""
             CHOICES = (("title", "Title"), ("author", "Author"),)
