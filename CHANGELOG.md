@@ -5,6 +5,16 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
+## Unreleased
+
+### Added
+- `SdcManager` (`sdc_core.sdc_extentions.models`): `update(..., sdc_notify=True)` and `aupdate(..., sdc_notify=True)`
+  send `on_update` for each matched row to the connected clients after the commit. Without the parameter nothing
+  changes. `sdc_new_model` generates `objects = SdcManager()`; add this line to existing models to use it.
+
+### Changed
+- `sdc_new_model --field`: `sdc_notify` is a reserved field name.
+
 ## 0.174.0
 
 ### Added

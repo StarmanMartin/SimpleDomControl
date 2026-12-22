@@ -21,7 +21,7 @@ python manage.py makemigrations && python manage.py migrate
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from sdc_core.sdc_extentions.models import SdcModel
+from sdc_core.sdc_extentions.models import SdcManager, SdcModel
 
 
 class Review(models.Model, SdcModel):
@@ -29,6 +29,8 @@ class Review(models.Model, SdcModel):
     book = models.ForeignKey('library.Book', on_delete=models.CASCADE)
     rating = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     comment = models.TextField(blank=True)
+
+    objects = SdcManager()                          # update(..., sdc_notify=True)
 
     class SdcMeta:
         create_form = "library.forms.ReviewForm"    # dotted path (or the class)
@@ -57,6 +59,9 @@ class Review(models.Model, SdcModel):
 - Forms are plain Django `ModelForm`s in `<app>/forms.py`; validation (validators on the model, `clean_<field>`)
   applies everywhere the model is saved. More named forms: any other `SdcMeta` attribute with a form path
   (`short_form = "…"`), used with `form_name`.
+- Open pages update live after `save()` / `delete()`. `update()` and `aupdate()` only notify them with
+  `Review.objects.filter(…).update(rating=3, sdc_notify=True)` (needs `objects = SdcManager()`; one message per row,
+  so for small updates). `bulk_create()` / `bulk_update()` never notify.
 - Write the docstring as shown (what the model is, who may do what): the AI assistant and MCP read it.
 
 ## UI without own controllers

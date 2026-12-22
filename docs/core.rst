@@ -249,7 +249,7 @@ Files created or changed:
 
 - *<app>/models.py*: the SDC imports are added at the top if the file does
   not import ``SdcModel`` yet. A model class ``<Model>(models.Model,
-  SdcModel)`` with a ``SearchForm``, a ``SdcMeta`` class and the methods
+  SdcModel)`` with ``objects = SdcManager()``, a ``SearchForm``, a ``SdcMeta`` class and the methods
   ``render``, ``is_authorised`` and ``get_queryset`` is appended. The
   generated ``is_authorised`` returns ``False``, so all access is denied
   until you change it.
@@ -920,7 +920,9 @@ new object is in its queryset (``get_queryset`` plus the client filter).
 
 Only ``Model.save()`` and ``Model.delete()`` (including cascades) send these
 signals. ``QuerySet.update()``, ``bulk_create()``, ``bulk_update()`` and raw
-SQL do not, so connected clients are not notified.
+SQL do not, so connected clients are not notified. For models with
+``objects = SdcManager()``, ``update(..., sdc_notify=True)`` and
+``aupdate(..., sdc_notify=True)`` send ``on_update`` for each matched row.
 
 Messages (sdc_strings.json)
 ***************************

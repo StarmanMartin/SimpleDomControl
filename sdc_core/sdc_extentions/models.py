@@ -3,9 +3,11 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
-from django.db.models import QuerySet
+from django.db import transaction
+from django.db.models import Manager, QuerySet
 from django.db.models.constants import LOOKUP_SEP
 from django.template.loader import render_to_string
 from django.core.serializers.json import Serializer
@@ -278,6 +280,54 @@ class classproperty(property):
     def __set__(self, obj, value):
         super().__set__(type(obj), value)
 
+
+
+class SdcModelQuerySet(QuerySet):
+    """
+    A QuerySet whose ``update()`` can notify the connected clients. Django sends no ``post_save`` for
+    ``update()``, so without ``sdc_notify=True`` open pages do not see the change.
+    """
+
+    def update(self, *, sdc_notify: bool = False, **kwargs) -> int:
+        """
+        Django's ``update()``; with ``sdc_notify=True`` the clients get one ``on_update`` per matched row once the
+        transaction is committed. No ``post_save`` is sent, so other receivers of that signal do not run.
+
+        :param sdc_notify: True to notify the connected clients
+        :param kwargs: the new field values
+        :return: number of matched rows
+        """
+        if not sdc_notify or not hasattr(self.model, '__is_sdc_model__'):
+            return super().update(**kwargs)
+        self._for_write = True  # read the keys from the database that is updated
+        # Before the update: afterwards the rows may no longer match the filter
+        pks = list(self.values_list('pk', flat=True))
+        rows = super().update(**kwargs)
+        if pks:
+            using = self.db
+            transaction.on_commit(lambda: self._notify_updated(pks, using), using=using)
+        return rows
+
+    update.alters_data = True
+
+    async def aupdate(self, *, sdc_notify: bool = False, **kwargs) -> int:
+        """Async version of ``update()``."""
+        return await sync_to_async(self.update)(sdc_notify=sdc_notify, **kwargs)
+
+    aupdate.alters_data = True
+
+    def _notify_updated(self, pks, using, chunk_size=500):
+        from sdc_core.signals import _send  # signals imports this module
+        for start in range(0, len(pks), chunk_size):
+            # Read again: the new values may be expressions such as F('age') + 1
+            for instance in self.model._base_manager.using(using).filter(pk__in=pks[start:start + chunk_size]):
+                _send(self.model, 'on_update', instance)
+
+
+class SdcManager(Manager.from_queryset(SdcModelQuerySet)):
+    """
+    Manager for SDC models: ``objects = SdcManager()``. Adds ``sdc_notify=True`` to ``update()`` / ``aupdate()``.
+    """
 
 
 class SdcModel:

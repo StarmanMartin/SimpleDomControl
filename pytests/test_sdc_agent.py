@@ -361,7 +361,7 @@ def test_new_model_adds_missing_imports(project):
         result = _manage(project, 'sdc_agent', 'new-model', 'test_app_two', 'Crate')
         assert result.returncode == 0, result.stderr
         text = open(models).read()
-        for name in ('AbstractSearchForm', 'render_to_string', 'handle_search_form'):
+        for name in ('SdcManager', 'AbstractSearchForm', 'render_to_string', 'handle_search_form'):
             assert f'import {name}' in text
         assert text.count('import SdcModel') == 1
         assert _manage(project, 'check').returncode == 0

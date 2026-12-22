@@ -40,7 +40,8 @@ _MODEL = re.compile(r'^([a-z_][a-z0-9_]*\.)?[A-Z][A-Za-z0-9_]*$')
 _NUMBER = r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?'  # no leading zeros: 01 is no Python literal
 _LENGTH = re.compile(r'^[1-9][0-9]*$')
 # Names the generated class (or SdcModel / models.Model) already uses: a field of that name would be lost or break it
-_RESERVED = {'id', 'pk', 'objects', 'scope', '_scope', 'render', 'is_authorised', 'get_queryset', 'data_load'}
+_RESERVED = {'id', 'pk', 'objects', 'scope', '_scope', 'render', 'is_authorised', 'get_queryset', 'data_load',
+             'sdc_notify'}  # sdc_notify: parameter of SdcModelQuerySet.update()
 _RANGE = re.compile(rf'^({_NUMBER})?\.\.({_NUMBER})?$')
 
 

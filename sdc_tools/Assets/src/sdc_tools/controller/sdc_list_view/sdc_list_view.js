@@ -18,6 +18,7 @@ export class SdcListViewController extends AbstractSDC {
     this.search_values = {};
     this.model_name = null;
     this.template_context = null;
+    this.prepareUpdatedList = null;
 
     /**
      * Events is an array of dom events.
@@ -36,7 +37,7 @@ export class SdcListViewController extends AbstractSDC {
   // - onRemove                                      //
   //-------------------------------------------------//
 
-  async onInitList({ model, filter, onUpdate }) {
+  async onInitList({ model, filter, onUpdate, prepareUpdatedList }) {
     if (this.model) {
       model = this.model;
     }
@@ -47,6 +48,7 @@ export class SdcListViewController extends AbstractSDC {
     this.filter ??= filter;
     this.model_name ??= model;
     this.on_update ??= onUpdate;
+    this.prepareUpdatedList ??= prepareUpdatedList;
     if (typeof this.filter === 'function') {
       this.filter = this.filter();
     }
@@ -124,6 +126,7 @@ export class SdcListViewController extends AbstractSDC {
     this.refresh().then(r => null);
   }
 
+
   _updateView() {
 
     const $div = this.model.listView({
@@ -133,7 +136,9 @@ export class SdcListViewController extends AbstractSDC {
       cbResolve: () => {
       const elems = $('.tooltip.fade.show');
       elems.remove();
-      app.reconcile(this, $div, this.find('.list-container .container-fluid').first()).then(r => null);
+      const $currentDiv = this.find('.list-container .container-fluid').first()
+      this.prepareUpdatedList && this.prepareUpdatedList($div, $currentDiv);
+      app.reconcile(this, $div, $currentDiv).then(r => null);
     }
     });
   }

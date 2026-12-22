@@ -65,6 +65,8 @@ class AddModelManager():
             'class {2}(models.Model, SdcModel):',
             *field_lines,
             *([''] if field_lines else []),
+            '{0}objects = SdcManager()',
+            '',
             '{0}class SearchForm(AbstractSearchForm):',
             '{0}{0}"""A default search form used in the list view. You can delete it if you dont need it"""',
             '{0}{0}CHOICES = (("id", "Id"),)',
@@ -106,6 +108,7 @@ class AddModelManager():
     # Names the generated model class uses, with their imports
     MODEL_IMPORTS = (
         ('SdcModel', 'from sdc_core.sdc_extentions.models import SdcModel'),
+        ('SdcManager', 'from sdc_core.sdc_extentions.models import SdcManager'),
         ('AbstractSearchForm', 'from sdc_core.sdc_extentions.forms import AbstractSearchForm'),
         ('render_to_string', 'from django.template.loader import render_to_string'),
         ('handle_search_form', 'from sdc_core.sdc_extentions.search import handle_search_form'),

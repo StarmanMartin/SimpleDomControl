@@ -1,4 +1,5 @@
 from sdc_core.sdc_extentions.models import SdcModel
+from sdc_core.sdc_extentions.models import SdcManager
 from sdc_core.sdc_extentions.forms import AbstractSearchForm
 from django.template.loader import render_to_string
 from sdc_core.sdc_extentions.search import handle_search_form
@@ -9,6 +10,8 @@ from django.db import models
 
 
 class TestOneModel(models.Model, SdcModel):
+    objects = SdcManager()
+
     class SearchForm(AbstractSearchForm):
         """A default search form used in the list view. You can delete it if you dont need it"""
         CHOICES = (("id", "Id"),)
@@ -43,6 +46,8 @@ class TestOneModel(models.Model, SdcModel):
 
 
 class TestTwoModel(models.Model, SdcModel):
+    objects = SdcManager()
+
     class SearchForm(AbstractSearchForm):
         """A default search form used in the list view. You can delete it if you dont need it"""
         CHOICES = (("id", "Id"),)

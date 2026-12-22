@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 
-from sdc_core.sdc_extentions.models import SdcModel
+from sdc_core.sdc_extentions.models import SdcManager, SdcModel
 from sdc_core.sdc_extentions.forms import AbstractSearchForm
 from django.template.loader import render_to_string
 from sdc_core.sdc_extentions.search import handle_search_form
@@ -32,6 +32,8 @@ class Author(models.Model, SdcModel):
 
     name = models.CharField(max_length=255)
     age = models.IntegerField()
+
+    objects = SdcManager()
 
     def __str__(self):
         # Shown in the author list and its "Remove <author>" buttons
