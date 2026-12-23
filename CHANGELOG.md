@@ -5,6 +5,11 @@ runtime are listed in the
 [sdc_client changelog](https://github.com/StarmanMartin/SimpleDomControlClient/blob/main/CHANGELOG.md).
 The server and the client are released with the same version number.
 
+## 0.175.1
+
+No changes of the Python package; released in lockstep with `sdc_client` 0.175.1 (`reconcile()` keeps the focus of a
+field in a live-updated list and no longer empties a list when its first row is deleted).
+
 ## 0.175.0
 
 ### Added
