@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlencode
 
+from channels.db import database_sync_to_async
 from channels.testing import WebsocketCommunicator
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -260,6 +261,13 @@ class ServerCallTest(TestCase):
         self.assertTrue("403 Not allowed" in message)
 
 
+@database_sync_to_async
+def _write_and_notify(write, **kwargs):
+    """Run the live update callbacks in the writer's thread, since TestCase never commits."""
+    with TestCase.captureOnCommitCallbacks(execute=True):
+        return write(**kwargs)
+
+
 class ServerModelTest(TestCase, WithMockedElementTest):
     def setUp(self) -> None:
         self.set_up_elements()
@@ -287,8 +295,6 @@ class ServerModelTest(TestCase, WithMockedElementTest):
         self.assertFalse(json.loads(message)["is_error"])
 
     async def test_delete_is_pushed_as_on_delete(self):
-        from channels.db import database_sync_to_async
-
         communicator = AuthWebsocketCommunicator(application, "/sdc_ws/model/Author", user=self.user)
         connected, subprotocol = await communicator.connect()
         self.assertTrue(connected)
@@ -305,7 +311,7 @@ class ServerModelTest(TestCase, WithMockedElementTest):
             loaded = json.loads(await communicator.receive_from())
         pk = json.loads(loaded['args']['data'])[0]['pk']
 
-        await database_sync_to_async(lambda: Author.objects.get(pk=pk).delete())()
+        await _write_and_notify(lambda: Author.objects.get(pk=pk).delete())
         message = json.loads(await communicator.receive_from())
         self.assertEqual(message['type'], 'on_delete')
         self.assertEqual(message['pk'], pk)
@@ -962,7 +968,6 @@ class ServerRuntimeTest(TestCase):
         return json.loads(await communicator.receive_from())
 
     async def test_live_updates_survive_form_requests(self):
-        from channels.db import database_sync_to_async
         communicator = await self.open()
         await self.request(communicator, 'connect', model_query={'age': 22})
         await self.request(communicator, 'load', model_query={'age': 22})
@@ -973,14 +978,14 @@ class ServerRuntimeTest(TestCase):
         def rename():
             self.martin.name = 'Martin S.'
             self.martin.save()
-        await database_sync_to_async(rename)()
+        await _write_and_notify(rename)
         message = json.loads(await communicator.receive_from())
         self.assertEqual((message['type'], message['pk']), ('on_update', self.martin.pk))
 
         # on_create follows the filter of the last full load (age 22), not of the form request.
-        await database_sync_to_async(lambda: Author.objects.create(name='Other', age=50))()
+        await _write_and_notify(Author.objects.create, name='Other', age=50)
         self.assertTrue(await communicator.receive_nothing(timeout=0.3))
-        created = await database_sync_to_async(lambda: Author.objects.create(name='Twin', age=22))()
+        created = await _write_and_notify(Author.objects.create, name='Twin', age=22)
         message = json.loads(await communicator.receive_from())
         self.assertEqual((message['type'], message['pk']), ('on_create', created.pk))
         await communicator.disconnect()
