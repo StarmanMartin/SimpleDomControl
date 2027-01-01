@@ -1,4 +1,4 @@
-"""``update()`` / ``aupdate()`` of ``SdcManager``: clients are only notified with ``sdc_notify=True``."""
+"""Live notifications from model signals and SdcManager.update() / aupdate()."""
 import json
 import os
 
@@ -81,12 +81,41 @@ def test_update_sends_no_post_save(authors, sent, on_commit):
     assert len(sent) == 2 and calls == []
 
 
-def test_save_and_bulk_update_are_unchanged(authors, sent, on_commit):
+def test_create_notifies_after_commit_with_the_saved_values(sent, on_commit):
+    with on_commit(execute=True):
+        with transaction.atomic():
+            author = Author.objects.create(name='C', age=1)
+            author.age = 2  # unsaved changes must not leak into the event
+        assert sent == []
+    assert [(m['type'], m['pk']) for _, m in sent] == [('on_create', author.pk)]
+    assert json.loads(sent[0][1]['args']['data'])[0]['fields']['age'] == 1
+
+
+def test_save_notifies_after_commit_but_bulk_update_does_not(authors, sent, on_commit):
     with on_commit(execute=True):
         authors[0].save()
-        assert len(sent) == 1
         Author.objects.bulk_update(authors, ['age'])
-    assert len(sent) == 1
+        assert sent == []
+    assert [(m['type'], m['pk']) for _, m in sent] == [('on_update', authors[0].pk)]
+
+
+def test_delete_notifies_after_commit_with_the_original_pk(authors, sent, on_commit):
+    pk = authors[0].pk
+    with on_commit(execute=True):
+        authors[0].delete()
+        assert sent == []
+    assert [(m['type'], m['pk']) for _, m in sent] == [('on_delete', pk)]
+    assert json.loads(sent[0][1]['args']['data'])[0]['pk'] == pk
+
+
+def test_rolled_back_model_signals_do_not_notify(authors, sent, on_commit):
+    with on_commit(execute=True):
+        with transaction.atomic():
+            Author.objects.create(name='C', age=1)
+            authors[0].save()
+            authors[1].delete()
+            transaction.set_rollback(True)
+    assert sent == []
 
 
 def test_rolled_back_update_does_not_notify(authors, sent, on_commit):
